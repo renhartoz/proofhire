@@ -1,4 +1,3 @@
-import { notImplemented } from "@/lib/errors";
 import { requireAuth, requireRole } from "@/lib/auth";
 import { AppError, errorResponse, successResponse } from "@/lib/errors";
 import { createChallenge, listChallenges } from "@/services/challenge.service";

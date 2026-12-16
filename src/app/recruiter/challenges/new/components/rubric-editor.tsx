@@ -27,7 +27,7 @@ export function RubricEditor({
       <div>
         <h2 className="text-sm font-semibold text-zinc-900">Rubrik penilaian</h2>
         <p className="mt-0.5 text-xs text-zinc-500">
-          setiap kriteria memiliki bobot dalam persen. Total bobot harus 100%
+          Setiap kriteria memiliki bobot dalam persen. Total bobot harus 100%.
         </p>
       </div>
 

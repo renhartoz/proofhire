@@ -6,9 +6,9 @@ import type { ErrorDetail } from "@/lib/errors";
 import { RecruiterSidebar } from "./components/recruiter-sidebar";
 import { RubricEditor } from "./components/rubric-editor";
 import type {
+  CreateChallengeResponse,
   CreatedChallenge,
   CriterionDraft,
-  createChallengeResponses as CreateChallengeResponse,
 } from "./components/type";
 
 function createCriterionRow(seed: number, name = "", weight = ""): CriterionDraft {
@@ -132,11 +132,12 @@ export default function NewChallengePage() {
           <form onSubmit={handleSubmit} className="space-y-8" noValidate>
             {/* Informasi Tantangan */}
             <section className="space-y-4">
-              <h2 className="text-sm font-semibold text-zinc-900">Informasi tantangan
-
-              <p className="mt-1 text-sm text-zinc-500">
-              Tantangan berisi satu tahap pengerjaan.</p>
-              </h2>
+              <div>
+                <h2 className="text-sm font-semibold text-zinc-900">Informasi tantangan</h2>
+                <p className="mt-1 text-sm text-zinc-500">
+                  Tantangan berisi satu tahap pengerjaan.
+                </p>
+              </div>
               <div>
                 <label htmlFor="title" className="mb-1.5 block text-xs font-medium text-zinc-700">
                   Judul tantangan
@@ -188,13 +189,13 @@ export default function NewChallengePage() {
               <div>
                 <label
                   htmlFor="instructions"
-                  className="mb-1.5 block text-xs font-medium text-zinc-700"
+                  className="block text-xs font-medium text-zinc-700"
                 >
                   Instruksi Tugas
-                  <p className="font-light mt-2">
-                    intruksi untuk tahap 1.
-                  </p>
                 </label>
+                <p className="mt-1 mb-1.5 text-xs font-light text-zinc-600">
+                  Instruksi untuk tahap 1.
+                </p>
                 <textarea
                   id="instructions"
                   rows={4}

@@ -1,9 +1,7 @@
-import { notImplemented } from "@/lib/errors";
 import { requireAuth } from "@/lib/auth";
 import { AppError, errorResponse, successResponse } from "@/lib/errors";
 import { getChallengeDetail } from "@/services/challenge.service";
 import { challengeIdSchema } from "@/validators/challenge.schema";
-import { error } from "console";
 
 /**
  * API #6 — Detail tantangan (Bagian 2)
