@@ -1,8 +1,210 @@
+import { prisma } from "@/lib/prisma";
+import type { CreateChallengeInput } from "@/validators/challenge.schema";
+
 /**
  * Bagian 2 — Challenge Repository
- * Owner: PIC Bagian 2
- * Spec: docs/spec.md §5 — API #4–#6
- *
- * Hanya operasi Prisma untuk challenges/stages/criteria. Tanpa HTTP/aturan bisnis.
+ * Khusus operasi query Prisma untuk challenges, stages, dan criteria.
+ * Tanpa logika HTTP maupun aturan bisnis.
  */
-export {};
+
+export async function createChallengeWithStageAndCriteria(
+  recruiterId: string,
+  input: CreateChallengeInput,
+) {
+  return prisma.$transaction(async (tx) => {
+    return tx.challenge.create({
+      data: {
+        recruiterId,
+        title: input.title,
+        position: input.position,
+        description: input.description,
+        stages: {
+          create: {
+            name: input.stage.name,
+            instructions: input.stage.instructions,
+            order: 1,
+            criteria: {
+              create: input.criteria.map((criterion) => ({
+                name: criterion.name,
+                description: criterion.description ?? null,
+                weight: criterion.weight,
+                maxScore: 5,
+              })),
+            },
+          },
+        },
+      },
+      include: {
+        recruiter: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+        stages: {
+          orderBy: { order: "asc" },
+          include: {
+            criteria: true,
+          },
+        },
+      },
+    });
+  });
+}
+
+export async function findChallengesByRecruiter(recruiterId: string) {
+  return prisma.challenge.findMany({
+    where: { recruiterId },
+    orderBy: { createdAt: "desc" },
+    include: {
+      stages: {
+        orderBy: { order: "asc" },
+        include: {
+          criteria: true,
+        },
+      },
+      _count: {
+        select: {
+          applications: true,
+        },
+      },
+    },
+  });
+}
+
+/**
+ * Query khusus CANDIDATE: tidak menyertakan relasi `criteria` maupun `assessment`.
+ */
+export async function findChallengesForCandidate(candidateId: string) {
+  return prisma.challenge.findMany({
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      title: true,
+      position: true,
+      description: true,
+      createdAt: true,
+      updatedAt: true,
+      recruiter: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+      stages: {
+        orderBy: { order: "asc" },
+        select: {
+          id: true,
+          name: true,
+          instructions: true,
+          order: true,
+        },
+      },
+      applications: {
+        where: { candidateId },
+        select: {
+          id: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      },
+    },
+  });
+}
+
+export async function findChallengeDetailForRecruiter(challengeId: string) {
+  return prisma.challenge.findUnique({
+    where: { id: challengeId },
+    include: {
+      recruiter: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+        },
+      },
+      stages: {
+        orderBy: { order: "asc" },
+        include: {
+          criteria: true,
+        },
+      },
+      applications: {
+        orderBy: { createdAt: "desc" },
+        include: {
+          candidate: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
+          },
+          submissions: {
+            orderBy: { submittedAt: "desc" },
+            include: {
+              assessment: {
+                include: {
+                  scores: true,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+/**
+ * Query detail khusus CANDIDATE: tidak menyertakan `criteria`, `assessment`,
+ * maupun data lamaran/kiriman kandidat lain.
+ */
+export async function findChallengeDetailForCandidate(challengeId: string, candidateId: string) {
+  return prisma.challenge.findUnique({
+    where: { id: challengeId },
+    select: {
+      id: true,
+      title: true,
+      position: true,
+      description: true,
+      createdAt: true,
+      updatedAt: true,
+      recruiter: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+      stages: {
+        orderBy: { order: "asc" },
+        select: {
+          id: true,
+          name: true,
+          instructions: true,
+          order: true,
+        },
+      },
+      applications: {
+        where: { candidateId },
+        select: {
+          id: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+          submissions: {
+            orderBy: { submittedAt: "desc" },
+            select: {
+              id: true,
+              stageId: true,
+              repositoryUrl: true,
+              summary: true,
+              submittedAt: true,
+            },
+          },
+        },
+      },
+    },
+  });
+}
