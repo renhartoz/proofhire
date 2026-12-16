@@ -257,6 +257,37 @@ function extractChallengeDetail(raw: unknown): {
   return { criteria, submissions };
 }
 
+function hydrateAssessedScores(
+  prev: Record<string, Record<string, number>>,
+  submissions: SubmissionItem[],
+): Record<string, Record<string, number>> {
+  const next = { ...prev };
+  for (const sub of submissions) {
+    if (sub.assessment?.scores && sub.assessment.scores.length > 0) {
+      const existingMap: Record<string, number> = {};
+      for (const item of sub.assessment.scores) {
+        existingMap[item.criterionId] = item.score;
+      }
+      next[sub.id] = existingMap;
+    }
+  }
+  return next;
+}
+
+function getSafeRepositoryHref(rawUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);
   if (parts.length === 0 || !parts[0]) return "RC";
@@ -367,19 +398,9 @@ export default function AssessmentsPage() {
           setSelectedSubmissionId("");
         }
 
-        setScoresBySubmission((prev) => {
-          const next = { ...prev };
-          for (const sub of parsed.submissions) {
-            if (sub.assessment?.scores && sub.assessment.scores.length > 0) {
-              const existingMap: Record<string, number> = {};
-              for (const item of sub.assessment.scores) {
-                existingMap[item.criterionId] = item.score;
-              }
-              next[sub.id] = existingMap;
-            }
-          }
-          return next;
-        });
+        setScoresBySubmission((prev) =>
+          hydrateAssessedScores(prev, parsed.submissions),
+        );
       })
       .catch((error: unknown) => {
         if (cancelled) return;
@@ -515,7 +536,7 @@ export default function AssessmentsPage() {
       );
 
       setSubmitSuccess(
-        `Penilaian berhasil disimpan dengan skor akhir ${saved.totalScore.toFixed(1)}.`,
+        `Penilaian berhasil disimpan dengan skor akhir ${saved.totalScore.toFixed(2)}.`,
       );
     } catch (error: unknown) {
       const message =
@@ -559,8 +580,17 @@ export default function AssessmentsPage() {
           setCriteria(parsed.criteria);
           setSubmissions(parsed.submissions);
           if (parsed.submissions.length > 0) {
-            setSelectedSubmissionId(parsed.submissions[0].id);
+            setSelectedSubmissionId((prev) =>
+              prev && parsed.submissions.some((s) => s.id === prev)
+                ? prev
+                : parsed.submissions[0].id,
+            );
+          } else {
+            setSelectedSubmissionId("");
           }
+          setScoresBySubmission((prev) =>
+            hydrateAssessedScores(prev, parsed.submissions),
+          );
         })
         .catch((error: unknown) => {
           const message =
@@ -574,6 +604,10 @@ export default function AssessmentsPage() {
         });
     }
   };
+
+  const safeRepositoryHref = activeSubmission
+    ? getSafeRepositoryHref(activeSubmission.repositoryUrl)
+    : null;
 
   return (
     <div className="min-h-screen flex bg-white text-zinc-900">
@@ -784,27 +818,33 @@ export default function AssessmentsPage() {
 
                   <div className="mt-3">
                     <p className="text-xs text-zinc-500">Tautan repositori</p>
-                    <a
-                      href={activeSubmission.repositoryUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-sm text-zinc-900 underline underline-offset-4 hover:text-zinc-600 mt-0.5 break-all"
-                    >
-                      <span>{activeSubmission.repositoryUrl}</span>
-                      <svg
-                        className="w-3.5 h-3.5 shrink-0"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
+                    {safeRepositoryHref ? (
+                      <a
+                        href={safeRepositoryHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm text-zinc-900 underline underline-offset-4 hover:text-zinc-600 mt-0.5 break-all"
                       >
-                        <path
-                          d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </a>
+                        <span>{activeSubmission.repositoryUrl}</span>
+                        <svg
+                          className="w-3.5 h-3.5 shrink-0"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <path
+                            d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </a>
+                    ) : (
+                      <p className="text-sm text-zinc-500 mt-0.5 break-all">
+                        {activeSubmission.repositoryUrl || "Tautan repositori tidak valid"}
+                      </p>
+                    )}
                   </div>
 
                   <div className="mt-4">
@@ -888,7 +928,7 @@ export default function AssessmentsPage() {
                     </div>
                     <div className="text-right shrink-0">
                       <span className="text-3xl font-semibold tracking-tight text-zinc-900">
-                        {previewScore.toFixed(1)}
+                        {previewScore.toFixed(2)}
                       </span>
                       <span className="text-xs text-zinc-400 ml-1">/100</span>
                     </div>
