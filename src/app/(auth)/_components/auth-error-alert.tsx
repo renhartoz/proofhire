@@ -14,6 +14,9 @@ export function AuthErrorAlert({ message, details = [] }: AuthErrorAlertProps) {
     return null;
   }
 
+  const visibleDetails =
+    details.length > 0 && details[0].message === message ? details.slice(1) : details;
+
   return (
     <div role="alert" className="flex items-start gap-2.5 rounded-lg bg-[#FDF0F0] px-4 py-3">
       <svg
@@ -32,9 +35,9 @@ export function AuthErrorAlert({ message, details = [] }: AuthErrorAlertProps) {
       </svg>
       <div className="text-sm text-[#C62828]">
         <p>{message}</p>
-        {details.length > 0 ? (
+        {visibleDetails.length > 0 ? (
           <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs text-[#C62828]">
-            {details.map((detail, index) => (
+            {visibleDetails.map((detail, index) => (
               <li key={`${detail.field}-${index}`}>{detail.message}</li>
             ))}
           </ul>
