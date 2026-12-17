@@ -1,16 +1,205 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type SubmitEvent } from "react";
+import { ApiClientError, apiFetch } from "@/lib/api-client";
+import { getRoleHome } from "@/lib/auth-routes";
+import type { ErrorDetail } from "@/lib/errors";
+import { AuthErrorAlert } from "../_components/auth-error-alert";
+
+interface AuthResponse {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    role: "CANDIDATE" | "RECRUITER";
+    createdAt: string;
+  };
+}
+
+type RegisterRole = "CANDIDATE" | "RECRUITER";
+
+const ROLE_OPTIONS: Array<{
+  value: RegisterRole;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: "CANDIDATE",
+    label: "Kandidat",
+    description: "Mengerjakan tantangan dan mengirim karya.",
+  },
+  {
+    value: "RECRUITER",
+    label: "Recruiter",
+    description: "Menyusun tantangan dan menilai karya.",
+  },
+];
 
 /**
  * Halaman Daftar — Bagian 1.
  * Kontrak: docs/spec.md §4.3 (API #1) dan §4.5.
  */
 export default function RegisterPage() {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<RegisterRole>("CANDIDATE");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorDetails, setErrorDetails] = useState<ErrorDetail[]>([]);
+
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage(null);
+    setErrorDetails([]);
+    setIsSubmitting(true);
+
+    try {
+      const data = await apiFetch<AuthResponse>("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify({ name, email, password, role }),
+      });
+
+      router.replace(getRoleHome(data.user.role));
+      router.refresh();
+    } catch (error) {
+      if (error instanceof ApiClientError) {
+        setErrorMessage(error.message || "Registrasi gagal. Periksa kembali data Anda.");
+        setErrorDetails(error.details ?? []);
+      } else {
+        setErrorMessage("Tidak dapat terhubung ke server. Periksa koneksi, lalu coba lagi.");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
   return (
-    <PagePlaceholder
-      section="Bagian 1 — Auth & Akses"
-      title="Daftar"
-      description="Form nama, email, password, dan pilihan role permanen (Kandidat / Recruiter)."
-      endpoints={["POST /api/auth/register"]}
-    />
+    <div>
+      <header className="mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">Daftar</h1>
+        <p className="mt-1 text-sm text-zinc-500">
+          Buat akun ProofHire untuk mulai menggunakan platform.
+        </p>
+      </header>
+
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <div>
+          <label htmlFor="name" className="mb-1.5 block text-xs font-medium text-zinc-700">
+            Nama Lengkap
+          </label>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            autoComplete="name"
+            disabled={isSubmitting}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Nama lengkap"
+            className="w-full rounded-lg border border-zinc-200 px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none disabled:bg-zinc-50"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-zinc-700">
+            Email
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            disabled={isSubmitting}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="nama@email.com"
+            className="w-full rounded-lg border border-zinc-200 px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none disabled:bg-zinc-50"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="password" className="mb-1.5 block text-xs font-medium text-zinc-700">
+            Password
+          </label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            maxLength={72}
+            disabled={isSubmitting}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="Minimal 8 karakter"
+            className="w-full rounded-lg border border-zinc-200 px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none disabled:bg-zinc-50"
+          />
+          <p className="mt-1 text-xs text-zinc-500">
+            Gunakan 8–72 karakter.
+          </p>
+        </div>
+
+        <fieldset disabled={isSubmitting}>
+          <legend className="mb-1.5 block text-xs font-medium text-zinc-700">Peran</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {ROLE_OPTIONS.map((option) => {
+              const isSelected = role === option.value;
+              return (
+                <label
+                  key={option.value}
+                  className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-zinc-900 has-[:focus-visible]:ring-offset-2 ${
+                    isSubmitting ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+                  } ${
+                    isSelected
+                      ? "border-zinc-900 bg-zinc-50"
+                      : "border-zinc-200 bg-white hover:border-zinc-300"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="role"
+                    value={option.value}
+                    checked={isSelected}
+                    disabled={isSubmitting}
+                    onChange={() => setRole(option.value)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-zinc-900 focus-visible:outline-none"
+                  />
+                  <span className="block">
+                    <span className="block text-sm font-medium text-zinc-900">{option.label}</span>
+                    <span className="mt-0.5 block text-xs text-zinc-500">
+                      {option.description}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          <p className="mt-1.5 text-xs text-zinc-500">
+            Peran tidak dapat diubah setelah mendaftar.
+          </p>
+        </fieldset>
+
+        <AuthErrorAlert message={errorMessage} details={errorDetails} />
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-400"
+        >
+          {isSubmitting ? "Mendaftar..." : "Daftar"}
+        </button>
+      </form>
+
+      <p className="mt-6 text-center text-sm text-zinc-500">
+        Sudah punya akun?{" "}
+        <Link href="/login" className="font-medium text-zinc-900 hover:underline">
+          Masuk
+        </Link>
+      </p>
+    </div>
   );
 }
