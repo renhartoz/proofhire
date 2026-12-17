@@ -1,4 +1,6 @@
-import { notImplemented } from "@/lib/errors";
+import { requireAuth } from "@/lib/auth";
+import { errorResponse, successResponse } from "@/lib/errors";
+import { getCurrentUser } from "@/services/auth.service";
 
 /**
  * API #3 — Profil Sendiri (Bagian 1)
@@ -9,6 +11,12 @@ import { notImplemented } from "@/lib/errors";
  *   const user = await requireAuth(request);
  *   // ambil ulang dari DB via user.repo.findById(user.id), return DTO tanpa passwordHash.
  */
-export function GET() {
-  return notImplemented("Bagian 1 — GET /api/auth/me");
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const authUser = await requireAuth(request);
+    const user = await getCurrentUser(authUser.id);
+    return successResponse({ user }, "Profil pengguna berhasil diambil", 200);
+  } catch (error) {
+    return errorResponse(error);
+  }
 }
