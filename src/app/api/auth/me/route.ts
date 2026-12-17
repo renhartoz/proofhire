@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { requireAuth } from "@/lib/auth";
 import { errorResponse, successResponse } from "@/lib/errors";
 import { getCurrentUser } from "@/services/auth.service";
@@ -17,6 +18,7 @@ export async function GET(request: Request): Promise<Response> {
     const user = await getCurrentUser(authUser.id);
     return successResponse({ user }, "Profil pengguna berhasil diambil", 200);
   } catch (error) {
+    unstable_rethrow(error);
     return errorResponse(error);
   }
 }
