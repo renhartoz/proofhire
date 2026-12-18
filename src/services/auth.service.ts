@@ -1,4 +1,5 @@
 import { compare, hash } from "bcryptjs";
+import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import type { User } from "@/generated/prisma/client";
 import { AppError } from "@/lib/errors";
@@ -10,7 +11,7 @@ import type { LoginInput, RegisterInput } from "@/validators/auth.schema";
 /**
  * Bagian 1 — Auth Service
  * Owner: PIC Bagian 1
- * Spec: docs/spec.md §4.3 — API #1–#3
+ * Spec: Milestone 1 Technical Document §4.3 — API #1–#3
  *
  * Aturan bisnis:
  * - normalisasi email (trim + lowercase) dan tolak duplikat dengan 409
@@ -26,6 +27,9 @@ export interface AuthResult {
 }
 
 const BCRYPT_ROUNDS = 10;
+// Hash bcrypt cost-10 untuk password dummy; dipakai saat email tidak ditemukan
+// agar login tetap menjalankan compare dengan biaya serupa (mengurangi timing side-channel).
+const DUMMY_PASSWORD_HASH = "$2b$10$0KEuJoUOGz3YCBhtdBqEo.3eZTeEnzK7yjPcsvQomeg4zUx0dP4Aa";
 const DUPLICATE_EMAIL_MESSAGE = "Email sudah terdaftar";
 const INVALID_CREDENTIALS_MESSAGE = "Email atau password salah";
 const USER_NOT_FOUND_MESSAGE = "Pengguna tidak ditemukan";
@@ -57,10 +61,15 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
   }
 
   const passwordHash = await hash(input.password, BCRYPT_ROUNDS);
+  const id = randomUUID();
+  // Tanda tangani token sebelum menulis user: jika konfigurasi JWT bermasalah,
+  // tidak ada baris user yatim yang tertinggal di database.
+  const token = await signToken({ id, email, role: input.role });
 
   let createdUser: PublicUser;
   try {
     createdUser = await userRepo.createUser({
+      id,
       name: input.name.trim(),
       email,
       passwordHash,
@@ -73,18 +82,16 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
     throw error;
   }
 
-  const token = await signToken({
-    id: createdUser.id,
-    email: createdUser.email,
-    role: createdUser.role,
-  });
-
   return { user: createdUser, token };
 }
 
 export async function loginUser(input: LoginInput): Promise<AuthResult> {
   const existing = await userRepo.findUserByEmail(normalizeEmail(input.email));
-  if (!existing || !(await compare(input.password, existing.passwordHash))) {
+  const passwordMatches = await compare(
+    input.password,
+    existing?.passwordHash ?? DUMMY_PASSWORD_HASH,
+  );
+  if (!existing || !passwordMatches) {
     throw new AppError(401, "UNAUTHORIZED", INVALID_CREDENTIALS_MESSAGE);
   }
 

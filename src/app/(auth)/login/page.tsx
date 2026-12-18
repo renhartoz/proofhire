@@ -7,20 +7,11 @@ import { ApiClientError, apiFetch } from "@/lib/api-client";
 import { getRoleHome } from "@/lib/auth-routes";
 import type { ErrorDetail } from "@/lib/errors";
 import { AuthErrorAlert } from "../_components/auth-error-alert";
-
-interface AuthResponse {
-  user: {
-    id: string;
-    name: string;
-    email: string;
-    role: "CANDIDATE" | "RECRUITER";
-    createdAt: string;
-  };
-}
+import type { AuthResponse } from "../_types";
 
 /**
  * Halaman Masuk — Bagian 1.
- * Kontrak: docs/spec.md §4.3 (API #2) dan §4.5.
+ * Kontrak: Milestone 1 Technical Document §4.3 (API #2) dan §4.5.
  */
 export default function LoginPage() {
   const router = useRouter();
@@ -29,6 +20,8 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<ErrorDetail[]>([]);
+
+  const invalidFields = new Set(errorDetails.map((detail) => detail.field));
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -76,6 +69,7 @@ export default function LoginPage() {
             type="email"
             autoComplete="email"
             disabled={isSubmitting}
+            aria-invalid={invalidFields.has("email") || undefined}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="nama@email.com"
@@ -93,6 +87,7 @@ export default function LoginPage() {
             type="password"
             autoComplete="current-password"
             disabled={isSubmitting}
+            aria-invalid={invalidFields.has("password") || undefined}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             placeholder="Masukkan password"

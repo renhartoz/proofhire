@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AUTH_COOKIE_NAME, verifyToken } from "@/lib/jwt";
-import { getRoleHome } from "@/lib/auth-routes";
+import { CANDIDATE_HOME, getRoleHome, RECRUITER_HOME } from "@/lib/auth-routes";
 
 /**
  * Next.js 16 mengganti nama `middleware.ts` menjadi `proxy.ts`.
  * Ini hanya pengecekan optimistis (redirect UX), BUKAN otorisasi final:
  * setiap API route tetap wajib memanggil requireAuth/requireRole.
  *
- * Spec: docs/spec.md §4.5 (Proteksi Route). Padanan `src/middleware.ts` di spec.
+ * Spec: Milestone 1 Technical Document §4.5 (Proteksi Route). Padanan `src/middleware.ts` di spec.
  */
 
 export async function proxy(request: NextRequest) {
@@ -37,7 +37,7 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(new URL("/login", request.url));
     }
     if (session.role !== "CANDIDATE") {
-      return NextResponse.redirect(new URL(getRoleHome(session.role), request.url));
+      return NextResponse.redirect(new URL(RECRUITER_HOME, request.url));
     }
     return NextResponse.next();
   }
@@ -47,7 +47,7 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(new URL("/login", request.url));
     }
     if (session.role !== "RECRUITER") {
-      return NextResponse.redirect(new URL(getRoleHome(session.role), request.url));
+      return NextResponse.redirect(new URL(CANDIDATE_HOME, request.url));
     }
     return NextResponse.next();
   }

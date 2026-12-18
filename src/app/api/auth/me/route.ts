@@ -6,11 +6,10 @@ import { getCurrentUser } from "@/services/auth.service";
 /**
  * API #3 — Profil Sendiri (Bagian 1)
  * GET /api/auth/me — terautentikasi (CANDIDATE/RECRUITER)
- * Spec: docs/spec.md §4.3
+ * Spec: Milestone 1 Technical Document §4.3
  *
- * Saat diimplementasikan:
- *   const user = await requireAuth(request);
- *   // ambil ulang dari DB via user.repo.findById(user.id), return DTO tanpa passwordHash.
+ * Memverifikasi token (cookie atau Bearer), mengambil ulang user dari DB,
+ * dan mengembalikan DTO aman tanpa passwordHash.
  */
 export async function GET(request: Request): Promise<Response> {
   try {
