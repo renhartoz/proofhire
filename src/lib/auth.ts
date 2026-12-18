@@ -32,7 +32,14 @@ function readCookie(request: Request, name: string): string | null {
     const separator = part.indexOf("=");
     if (separator === -1) continue;
     const key = part.slice(0, separator).trim();
-    if (key === name) return decodeURIComponent(part.slice(separator + 1).trim());
+    if (key === name) {
+      const rawValue = part.slice(separator + 1).trim();
+      try {
+        return decodeURIComponent(rawValue);
+      } catch {
+        return rawValue;
+      }
+    }
   }
 
   return null;
