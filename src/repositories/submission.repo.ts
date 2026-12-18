@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 
 /**
  * Bagian 3 — Submission Repository
- * Spec: docs/spec.md §5 — API #7 (apply) & API #8 (submissions)
+ * Spec: Milestone 1 Technical Document §5 — API #7 (apply) & API #8 (submissions)
  *
  * Hanya operasi query Prisma untuk applications/submissions/stages terkait.
  * Tidak boleh ada logika HTTP atau aturan bisnis di layer ini.

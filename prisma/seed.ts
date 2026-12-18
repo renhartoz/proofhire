@@ -6,7 +6,7 @@ import { UserRole } from "../src/generated/prisma/enums";
 
 /**
  * Seed akun fiktif untuk pengujian lokal (idempoten, aman dijalankan berulang).
- * Spec: docs/spec.md §4.6
+ * Spec: Milestone 1 Technical Document §4.6
  *
  * Jalankan: npm run db:seed
  */

@@ -5,6 +5,6 @@ import { redirect } from "next/navigation";
  * (logged-out -> `/login`, logged-in -> beranda role), sedangkan halaman ini
  * hanya mengarahkan ke `/login`.
  */
-export default function Home() {
+export default function Home(): never {
   redirect("/login");
 }

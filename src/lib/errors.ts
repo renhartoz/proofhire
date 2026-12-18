@@ -1,6 +1,6 @@
 /**
  * Kontrak respons API standar (wajib untuk semua endpoint).
- * Spec: docs/spec.md §2 "Standar Format Respons API"
+ * Spec: Milestone 1 Technical Document §2 "Standar Format Respons API"
  */
 
 export type ErrorCode =
@@ -76,18 +76,4 @@ export function errorResponse(error: unknown): Response {
     error: { code: "INTERNAL_ERROR", message: "Terjadi kesalahan pada server" },
   };
   return Response.json(body, { status: 500 });
-}
-
-/**
- * HANYA untuk route handler skeleton. Hapus pemakaian ini saat endpoint
- * diimplementasikan oleh PIC masing-masing bagian.
- */
-export function notImplemented(owner: string): Response {
-  return Response.json(
-    {
-      success: false,
-      error: { code: "NOT_IMPLEMENTED", message: `Belum diimplementasikan — ${owner}` },
-    },
-    { status: 501 },
-  );
 }

@@ -6,7 +6,7 @@ import { createSubmissionSchema, formatZodErrors } from "@/validators/submission
 
 /**
  * Bagian 3 — Submission Service
- * Spec: docs/spec.md §5 — API #7 (apply) & API #8 (submissions)
+ * Spec: Milestone 1 Technical Document §5 — API #7 (apply) & API #8 (submissions)
  *
  * Seluruh aturan bisnis lamaran & pengiriman karya kandidat.
  * Dilarang mengimpor Request / Response di layer ini.

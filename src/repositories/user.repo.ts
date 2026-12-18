@@ -4,7 +4,7 @@ import type { UserRole } from "@/generated/prisma/enums";
 
 /**
  * Bagian 1 — User Repository
- * Spec: docs/spec.md §4.3
+ * Spec: Milestone 1 Technical Document §4.3
  *
  * Hanya operasi query Prisma untuk tabel users.
  * Tanpa logika HTTP, bcrypt, maupun aturan bisnis.
@@ -37,19 +37,17 @@ export async function findUserById(id: string): Promise<PublicUser | null> {
   });
 }
 
-export async function createUser(data: {
+export interface CreateUserInput {
+  id: string;
   name: string;
   email: string;
   passwordHash: string;
   role: UserRole;
-}): Promise<PublicUser> {
+}
+
+export async function createUser(data: CreateUserInput): Promise<PublicUser> {
   return prisma.user.create({
-    data: {
-      name: data.name,
-      email: data.email,
-      passwordHash: data.passwordHash,
-      role: data.role,
-    },
+    data,
     select: userPublicSelect,
   });
 }

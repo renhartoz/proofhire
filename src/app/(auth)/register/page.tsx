@@ -2,21 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type SubmitEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { ApiClientError, apiFetch } from "@/lib/api-client";
 import { getRoleHome } from "@/lib/auth-routes";
 import type { ErrorDetail } from "@/lib/errors";
 import { AuthErrorAlert } from "../_components/auth-error-alert";
-
-interface AuthResponse {
-  user: {
-    id: string;
-    name: string;
-    email: string;
-    role: "CANDIDATE" | "RECRUITER";
-    createdAt: string;
-  };
-}
+import type { AuthResponse } from "../_types";
 
 type RegisterRole = "CANDIDATE" | "RECRUITER";
 
@@ -39,7 +30,7 @@ const ROLE_OPTIONS: Array<{
 
 /**
  * Halaman Daftar — Bagian 1.
- * Kontrak: docs/spec.md §4.3 (API #1) dan §4.5.
+ * Kontrak: Milestone 1 Technical Document §4.3 (API #1) dan §4.5.
  */
 export default function RegisterPage() {
   const router = useRouter();
@@ -50,11 +41,28 @@ export default function RegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<ErrorDetail[]>([]);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [redirectTo, setRedirectTo] = useState<string | null>(null);
+
+  const invalidFields = new Set(errorDetails.map((detail) => detail.field));
+
+  useEffect(() => {
+    if (!redirectTo) return;
+
+    const timer = window.setTimeout(() => {
+      router.replace(redirectTo);
+      router.refresh();
+    }, 700);
+
+    return () => window.clearTimeout(timer);
+  }, [redirectTo, router]);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
     setErrorDetails([]);
+    setSuccessMessage(null);
+    setRedirectTo(null);
     setIsSubmitting(true);
 
     try {
@@ -63,8 +71,8 @@ export default function RegisterPage() {
         body: JSON.stringify({ name, email, password, role }),
       });
 
-      router.replace(getRoleHome(data.user.role));
-      router.refresh();
+      setSuccessMessage("Registrasi berhasil. Mengalihkan ke halaman utama...");
+      setRedirectTo(getRoleHome(data.user.role));
     } catch (error) {
       if (error instanceof ApiClientError) {
         setErrorMessage(error.message || "Registrasi gagal. Periksa kembali data Anda.");
@@ -72,7 +80,6 @@ export default function RegisterPage() {
       } else {
         setErrorMessage("Tidak dapat terhubung ke server. Periksa koneksi, lalu coba lagi.");
       }
-    } finally {
       setIsSubmitting(false);
     }
   }
@@ -97,6 +104,7 @@ export default function RegisterPage() {
             type="text"
             autoComplete="name"
             disabled={isSubmitting}
+            aria-invalid={invalidFields.has("name") || undefined}
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Nama lengkap"
@@ -114,6 +122,7 @@ export default function RegisterPage() {
             type="email"
             autoComplete="email"
             disabled={isSubmitting}
+            aria-invalid={invalidFields.has("email") || undefined}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="nama@email.com"
@@ -133,17 +142,23 @@ export default function RegisterPage() {
             minLength={8}
             maxLength={72}
             disabled={isSubmitting}
+            aria-invalid={invalidFields.has("password") || undefined}
+            aria-describedby="password-hint"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             placeholder="Minimal 8 karakter"
             className="w-full rounded-lg border border-zinc-200 px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none disabled:bg-zinc-50"
           />
-          <p className="mt-1 text-xs text-zinc-500">
+          <p id="password-hint" className="mt-1 text-xs text-zinc-500">
             Gunakan 8–72 karakter.
           </p>
         </div>
 
-        <fieldset disabled={isSubmitting}>
+        <fieldset
+          disabled={isSubmitting}
+          aria-describedby="role-note"
+          aria-invalid={invalidFields.has("role") || undefined}
+        >
           <legend className="mb-1.5 block text-xs font-medium text-zinc-700">Peran</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             {ROLE_OPTIONS.map((option) => {
@@ -151,9 +166,7 @@ export default function RegisterPage() {
               return (
                 <label
                   key={option.value}
-                  className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-zinc-900 has-[:focus-visible]:ring-offset-2 ${
-                    isSubmitting ? "cursor-not-allowed opacity-60" : "cursor-pointer"
-                  } ${
+                  className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3.5 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-zinc-900 has-[:focus-visible]:ring-offset-2 ${
                     isSelected
                       ? "border-zinc-900 bg-zinc-50"
                       : "border-zinc-200 bg-white hover:border-zinc-300"
@@ -164,7 +177,6 @@ export default function RegisterPage() {
                     name="role"
                     value={option.value}
                     checked={isSelected}
-                    disabled={isSubmitting}
                     onChange={() => setRole(option.value)}
                     className="mt-0.5 h-4 w-4 shrink-0 accent-zinc-900 focus-visible:outline-none"
                   />
@@ -178,10 +190,19 @@ export default function RegisterPage() {
               );
             })}
           </div>
-          <p className="mt-1.5 text-xs text-zinc-500">
+          <p id="role-note" className="mt-1.5 text-xs text-zinc-500">
             Peran tidak dapat diubah setelah mendaftar.
           </p>
         </fieldset>
+
+        {successMessage ? (
+          <div
+            role="status"
+            className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+          >
+            {successMessage}
+          </div>
+        ) : null}
 
         <AuthErrorAlert message={errorMessage} details={errorDetails} />
 
@@ -190,7 +211,7 @@ export default function RegisterPage() {
           disabled={isSubmitting}
           className="w-full rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-400"
         >
-          {isSubmitting ? "Mendaftar..." : "Daftar"}
+          {successMessage ? "Mengalihkan..." : isSubmitting ? "Mendaftar..." : "Daftar"}
         </button>
       </form>
 
