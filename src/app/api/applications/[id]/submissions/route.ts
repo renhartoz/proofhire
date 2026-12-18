@@ -5,7 +5,7 @@ import { submitWork } from "@/services/submission.service";
 /**
  * API #8 — Kirim karya (Bagian 3)
  * POST /api/applications/[id]/submissions — CANDIDATE
- * Spec: docs/spec.md §5
+ * Spec: Milestone 1 Technical Document §5
  */
 async function readJsonSafely(request: Request): Promise<unknown> {
   const text = await request.text();

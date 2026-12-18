@@ -5,7 +5,7 @@ import { applyToChallenge } from "@/services/submission.service";
 /**
  * API #7 — Lamar tantangan (Bagian 3)
  * POST /api/challenges/[id]/apply — CANDIDATE
- * Spec: docs/spec.md §5
+ * Spec: Milestone 1 Technical Document §5
  */
 export async function POST(
   request: Request,

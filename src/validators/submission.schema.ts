@@ -3,7 +3,7 @@ import type { ErrorDetail } from "@/lib/errors";
 
 /**
  * Bagian 3 — Validator Kirim Karya
- * Spec: docs/spec.md §5 — API #8 (POST /api/applications/[id]/submissions)
+ * Spec: Milestone 1 Technical Document §5 — API #8 (POST /api/applications/[id]/submissions)
  *
  * Aturan validasi:
  * - Hanya menerima { repositoryUrl, summary }; stageId TIDAK dari client.
