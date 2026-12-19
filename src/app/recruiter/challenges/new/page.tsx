@@ -117,21 +117,26 @@ export default function NewChallengePage() {
   }
 
   return (
-    <div className="min-h-screen bg-white text-zinc-900 md:flex">
+    <div className="min-h-screen bg-[#f7f7f5] text-zinc-900 md:flex">
       <RecruiterSidebar activePath="/recruiter/challenges/new" />
 
-      <main className="flex-1 px-6 py-8 md:px-12 md:py-10">
-        <div className="mx-auto max-w-2xl">
-          <header className="mb-8">
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">Buat tantangan</h1>
-            <p className="mt-1 text-sm text-zinc-500">
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10">
+        <div className="mx-auto max-w-3xl">
+          <header className="animate-rise mb-8">
+            <p className="text-[11px] font-semibold tracking-[0.2em] text-emerald-600 uppercase">
+              Ruang kerja recruiter
+            </p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
+              Buat tantangan
+            </h1>
+            <p className="mt-2 text-sm text-zinc-500">
               Tantangan hanya dapat dilihat dan dikelola olehmu.
             </p>
           </header>
 
-          <form onSubmit={handleSubmit} className="space-y-8" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-6" noValidate>
             {/* Informasi Tantangan */}
-            <section className="space-y-4">
+            <section className="animate-rise rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)] sm:p-8 space-y-5">
               <div>
                 <h2 className="text-sm font-semibold text-zinc-900">Informasi tantangan</h2>
                 <p className="mt-1 text-sm text-zinc-500">
@@ -149,7 +154,7 @@ export default function NewChallengePage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Contoh: Bangun REST API Manajemen Tugas"
-                  className="w-full rounded-lg border border-zinc-200 px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none disabled:bg-zinc-50"
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 shadow-sm transition placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none disabled:bg-zinc-50 disabled:opacity-70"
                 />
               </div>
 
@@ -164,7 +169,7 @@ export default function NewChallengePage() {
                   value={position}
                   onChange={(e) => setPosition(e.target.value)}
                   placeholder="Contoh: Junior Backend Engineer"
-                  className="w-full rounded-lg border border-zinc-200 px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none disabled:bg-zinc-50"
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 shadow-sm transition placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none disabled:bg-zinc-50 disabled:opacity-70"
                 />
               </div>
 
@@ -182,7 +187,7 @@ export default function NewChallengePage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Ringkasan konteks tantangan dan ruang lingkup pekerjaan..."
-                  className="w-full rounded-lg border border-zinc-200 px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none disabled:bg-zinc-50"
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 shadow-sm transition placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none disabled:bg-zinc-50 disabled:opacity-70"
                 />
               </div>
 
@@ -203,12 +208,10 @@ export default function NewChallengePage() {
                   value={instructions}
                   onChange={(e) => setInstructions(e.target.value)}
                   placeholder="Langkah pengerjaan, spesifikasi teknis, dan kriteria repository..."
-                  className="w-full rounded-lg border border-zinc-200 px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none disabled:bg-zinc-50"
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 shadow-sm transition placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none disabled:bg-zinc-50 disabled:opacity-70"
                 />
               </div>
             </section>
-
-            <hr className="border-zinc-100" />
 
             {/* Rubrik Penilaian */}
             <RubricEditor
@@ -270,7 +273,7 @@ export default function NewChallengePage() {
                 <button
                   type="submit"
                   disabled={isSubmitting || totalWeight !== 100}
-                  className={`rounded-full bg-[#181818] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:opacity-50 disabled:hover:bg-[#181818] ${
+                  className={`rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white shadow-[0_12px_28px_-14px_rgba(24,24,27,0.8)] transition-all hover:bg-zinc-800 active:scale-[0.98] disabled:opacity-50 disabled:hover:bg-zinc-900 ${
                     isSubmitting ? "cursor-wait" : "disabled:cursor-not-allowed"
                   }`}
                 >

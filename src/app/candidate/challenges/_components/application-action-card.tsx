@@ -41,7 +41,7 @@ export function ApplicationActionCard({
   // Keadaan a: Belum melamar
   if (!myApplication) {
     return (
-      <section className="rounded-2xl border border-zinc-200 bg-white p-6">
+      <section className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 sm:p-6">
         <h3 className="text-sm font-semibold text-zinc-900">Lamar tantangan</h3>
         <p className="mt-1 text-xs leading-relaxed text-zinc-500">
           Lamar terlebih dahulu untuk dapat mengirim karya. Setiap tantangan hanya dapat dilamar
@@ -71,7 +71,7 @@ export function ApplicationActionCard({
 
         <div className="mt-4">
           <button
-            className="cursor-pointer rounded-full bg-zinc-900 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-medium text-white shadow-[0_10px_24px_-14px_rgba(24,24,27,0.8)] transition-all hover:bg-zinc-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             disabled={isApplying}
             onClick={onApply}
             type="button"
@@ -91,7 +91,7 @@ export function ApplicationActionCard({
   // Keadaan c: Karya terkirim (status SUBMITTED maupun ASSESSED tampil identik tanpa rubrik/skor)
   if (isSubmittedState) {
     return (
-      <section className="rounded-2xl border border-zinc-200 bg-white p-6">
+      <section className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 sm:p-6">
         <div className="flex items-center gap-2">
           <svg
             aria-hidden="true"
@@ -143,7 +143,7 @@ export function ApplicationActionCard({
   }
 
   return (
-    <section className="rounded-2xl border border-zinc-200 bg-white p-6">
+    <section className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 sm:p-6">
       <h3 className="text-sm font-semibold text-zinc-900">Kirim karya</h3>
       <p className="mt-1 text-xs leading-relaxed text-zinc-500">
         Kamu sudah melamar tantangan ini. Kirim tautan repositori dan ringkasan singkat karyamu.
@@ -200,10 +200,10 @@ export function ApplicationActionCard({
                 fieldErrors.repositoryUrl ? "submission-repository-url-error" : undefined
               }
               aria-invalid={Boolean(fieldErrors.repositoryUrl)}
-              className={`w-full rounded-lg border bg-white py-2 pr-3 pl-8 text-[13px] text-zinc-900 placeholder:text-zinc-400 focus:outline-none ${
+              className={`w-full rounded-xl border bg-white py-2.5 pr-3 pl-9 text-[13px] text-zinc-900 shadow-sm transition placeholder:text-zinc-400 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none ${
                 fieldErrors.repositoryUrl
                   ? "border-red-400 focus:border-red-500"
-                  : "border-zinc-200 focus:border-zinc-400"
+                  : "border-zinc-200 focus:border-zinc-900"
               }`}
               disabled={isSubmitting}
               id="submission-repository-url"
@@ -230,10 +230,10 @@ export function ApplicationActionCard({
           <textarea
             aria-describedby={fieldErrors.summary ? "submission-summary-error" : undefined}
             aria-invalid={Boolean(fieldErrors.summary)}
-            className={`mt-1.5 w-full rounded-lg border bg-white px-3 py-2 text-[13px] leading-relaxed text-zinc-900 placeholder:text-zinc-400 focus:outline-none ${
+            className={`mt-1.5 w-full rounded-xl border bg-white px-3.5 py-2.5 text-[13px] leading-relaxed text-zinc-900 shadow-sm transition placeholder:text-zinc-400 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none ${
               fieldErrors.summary
                 ? "border-red-400 focus:border-red-500"
-                : "border-zinc-200 focus:border-zinc-400"
+                : "border-zinc-200 focus:border-zinc-900"
             }`}
             disabled={isSubmitting}
             id="submission-summary"
@@ -252,7 +252,7 @@ export function ApplicationActionCard({
 
         <div className="flex justify-end">
           <button
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-zinc-900 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-medium text-white shadow-[0_10px_24px_-14px_rgba(24,24,27,0.8)] transition-all hover:bg-zinc-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             disabled={isSubmitting}
             type="submit"
           >
