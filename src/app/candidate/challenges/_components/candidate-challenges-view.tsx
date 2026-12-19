@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LogoutButton } from "@/components/logout-button";
 import { ApiClientError } from "@/lib/api-client";
 import type { ErrorDetail } from "@/lib/errors";
 import {
@@ -262,46 +264,95 @@ export function CandidateChallengesView() {
   const stageOneInstructions = detail?.instructions ?? "";
 
   return (
-    <main className="min-h-screen bg-white text-zinc-900">
-      <div className="mx-auto max-w-5xl px-6 py-10 sm:px-10">
-        <header className="mb-8">
-          <h1 className="text-2xl font-medium tracking-tight text-zinc-900">Tantangan</h1>
-          <p className="mt-1 text-xs text-zinc-500">
-            Pilih tantangan, lamar, lalu kirim karyamu.
-          </p>
+    <div className="min-h-screen bg-[#f7f7f5] text-zinc-900">
+      <header className="sticky top-0 z-30 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
+          <Link href="/" className="group flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-zinc-900 text-sm font-bold text-white shadow-sm transition-transform group-hover:scale-105">
+              P
+            </span>
+            <span className="text-base font-semibold tracking-tight text-zinc-900">ProofHire</span>
+            <span className="hidden rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[10px] font-medium tracking-wider text-zinc-500 uppercase sm:inline-flex">
+              Kandidat
+            </span>
+          </Link>
+          <LogoutButton variant="compact" />
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-12">
+        <header className="animate-rise mb-8 flex flex-col gap-3 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[11px] font-semibold tracking-[0.2em] text-emerald-600 uppercase">
+              Seleksi berbasis karya
+            </p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
+              Tantangan
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-zinc-500">
+              Pilih tantangan, lamar, lalu kirim karyamu.
+            </p>
+          </div>
+          {!isListLoading && !hasListError && challenges.length > 0 ? (
+            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-sm">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              {challenges.length} tantangan tersedia
+            </span>
+          ) : null}
         </header>
 
         {hasListError ? (
           <ChallengeErrorState onRetry={() => void reloadListAndDetail(selectedId)} />
         ) : isListLoading && challenges.length === 0 ? (
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-[250px_1fr]">
-            <div className="space-y-2">
-              <div className="h-20 animate-pulse rounded-xl bg-stone-100" />
-              <div className="h-20 animate-pulse rounded-xl bg-stone-50" />
-              <div className="h-16 animate-pulse rounded-xl bg-stone-50" />
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8">
+            <div className="space-y-2 rounded-3xl border border-zinc-200/80 bg-white p-2">
+              <div className="h-20 animate-pulse rounded-2xl bg-zinc-100" />
+              <div className="h-20 animate-pulse rounded-2xl bg-zinc-50" />
+              <div className="h-16 animate-pulse rounded-2xl bg-zinc-50" />
             </div>
-            <div className="space-y-4">
-              <div className="h-7 w-2/3 animate-pulse rounded bg-stone-100" />
-              <div className="h-16 animate-pulse rounded bg-stone-50" />
-              <div className="h-28 animate-pulse rounded bg-stone-50" />
-              <div className="h-44 animate-pulse rounded-2xl border border-zinc-100 bg-stone-50" />
+            <div className="space-y-4 rounded-3xl border border-zinc-200/80 bg-white p-6">
+              <div className="h-8 w-2/3 animate-pulse rounded-lg bg-zinc-100" />
+              <div className="h-16 animate-pulse rounded-lg bg-zinc-50" />
+              <div className="h-28 animate-pulse rounded-lg bg-zinc-50" />
+              <div className="h-44 animate-pulse rounded-2xl border border-zinc-100 bg-zinc-50" />
             </div>
           </div>
         ) : challenges.length === 0 ? (
-          <div className="rounded-2xl border border-zinc-200 bg-white px-6 py-14 text-center">
-            <p className="text-sm font-medium text-zinc-700">Belum ada tantangan tersedia</p>
+          <div className="animate-rise rounded-3xl border border-dashed border-zinc-300 bg-white/70 px-6 py-16 text-center">
+            <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-500">
+              <svg
+                aria-hidden="true"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.75}
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M9 5h6M9 9h6M9 13h3M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+            <p className="text-sm font-semibold text-zinc-900">Belum ada tantangan tersedia</p>
+            <p className="mt-1 text-xs text-zinc-500">
+              Tantangan dari recruiter akan muncul di sini.
+            </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[250px_1fr]">
-            <aside>
-              <ChallengeList
-                items={challenges}
-                onSelect={handleSelectChallenge}
-                selectedId={selectedId}
-              />
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8">
+            <aside className="lg:sticky lg:top-24">
+              <div className="rounded-3xl border border-zinc-200/80 bg-white/90 p-2 shadow-[0_20px_60px_-40px_rgba(24,24,27,0.35)] backdrop-blur-sm">
+                <ChallengeList
+                  items={challenges}
+                  onSelect={handleSelectChallenge}
+                  selectedId={selectedId}
+                />
+              </div>
             </aside>
 
-            <section aria-live="polite">
+            <section aria-live="polite" className="min-w-0">
               {hasDetailError ? (
                 <ChallengeErrorState
                   onRetry={() => {
@@ -311,43 +362,50 @@ export function CandidateChallengesView() {
                   }}
                 />
               ) : isDetailLoading || !detail ? (
-                <div className="space-y-4">
-                  <div className="h-7 w-2/3 animate-pulse rounded bg-stone-100" />
-                  <div className="h-12 w-1/2 animate-pulse rounded bg-stone-50" />
-                  <div className="h-20 animate-pulse rounded bg-stone-50" />
-                  <div className="h-28 animate-pulse rounded bg-stone-50" />
-                  <div className="h-40 animate-pulse rounded-2xl border border-zinc-100 bg-stone-50" />
+                <div className="space-y-4 rounded-3xl border border-zinc-200/80 bg-white p-6 sm:p-8">
+                  <div className="h-8 w-2/3 animate-pulse rounded-lg bg-zinc-100" />
+                  <div className="h-12 w-1/2 animate-pulse rounded-lg bg-zinc-50" />
+                  <div className="h-20 animate-pulse rounded-lg bg-zinc-50" />
+                  <div className="h-28 animate-pulse rounded-lg bg-zinc-50" />
+                  <div className="h-40 animate-pulse rounded-2xl border border-zinc-100 bg-zinc-50" />
                 </div>
               ) : (
-                <div className="space-y-5">
+                <div className="animate-rise space-y-6 rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)] sm:p-8">
                   <div>
-                    <h2 className="text-lg font-semibold tracking-tight text-zinc-900">
+                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-[11px] font-medium text-zinc-600">
+                        Posisi yang dituju
+                      </span>
+                      <span className="text-[13px] font-medium text-zinc-900">
+                        {detail.position}
+                      </span>
+                    </div>
+                    <h2 className="text-2xl font-semibold tracking-tight text-zinc-900">
                       {detail.title}
                     </h2>
+                  </div>
 
-                    <div className="mt-3">
-                      <p className="text-[11px] text-zinc-400">Posisi yang dituju</p>
-                      <p className="mt-0.5 text-[13px] font-medium text-zinc-900">
-                        {detail.position}
+                  <div className="grid gap-4 border-t border-zinc-100 pt-5">
+                    <div>
+                      <h3 className="text-[11px] font-semibold tracking-[0.14em] text-zinc-400 uppercase">
+                        Deskripsi
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+                        {detail.description}
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-zinc-100 bg-zinc-50/70 p-4 sm:p-5">
+                      <h3 className="text-[11px] font-semibold tracking-[0.14em] text-zinc-400 uppercase">
+                        Instruksi tugas
+                      </h3>
+                      <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-zinc-600">
+                        {stageOneInstructions}
                       </p>
                     </div>
                   </div>
 
-                  <div>
-                    <h3 className="text-xs font-semibold text-zinc-800">Deskripsi</h3>
-                    <p className="mt-1 text-[13px] leading-relaxed text-zinc-600">
-                      {detail.description}
-                    </p>
-                  </div>
-
-                  <div>
-                    <h3 className="text-xs font-semibold text-zinc-800">Instruksi tugas</h3>
-                    <p className="mt-1.5 whitespace-pre-line text-[13px] leading-relaxed text-zinc-600">
-                      {stageOneInstructions}
-                    </p>
-                  </div>
-
-                  <div className="pt-1">
+                  <div className="border-t border-zinc-100 pt-5">
                     <ApplicationActionCard
                       applyError={applyError}
                       draft={currentDraft}
@@ -366,7 +424,7 @@ export function CandidateChallengesView() {
             </section>
           </div>
         )}
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

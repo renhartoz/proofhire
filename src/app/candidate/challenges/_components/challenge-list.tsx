@@ -11,14 +11,27 @@ interface ChallengeListProps {
   onSelect: (challengeId: string) => void;
 }
 
-function ApplicationStatusBadge({ status }: { status: CandidateApplicationStatus | null }) {
+function ApplicationStatusBadge({
+  status,
+  isSelected,
+}: {
+  status: CandidateApplicationStatus | null;
+  isSelected: boolean;
+}) {
   if (!status) {
     return null;
   }
 
   if (status === "APPLIED") {
     return (
-      <span className="mt-2 inline-flex items-center rounded-full border border-zinc-200/80 bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-700">
+      <span
+        className={`mt-2 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+          isSelected
+            ? "border-white/20 bg-white/10 text-zinc-100"
+            : "border-zinc-200/80 bg-white text-zinc-700"
+        }`}
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
         Sudah dilamar
       </span>
     );
@@ -26,7 +39,12 @@ function ApplicationStatusBadge({ status }: { status: CandidateApplicationStatus
 
   // SUBMITTED dan ASSESSED sama-sama tampil sebagai "Karya terkirim" tanpa membocorkan skor
   return (
-    <span className="mt-2 inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
+    <span
+      className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+        isSelected ? "bg-emerald-400/15 text-emerald-200" : "bg-emerald-50 text-emerald-700"
+      }`}
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
       Karya terkirim
     </span>
   );
@@ -40,18 +58,28 @@ export function ChallengeList({ items, selectedId, onSelect }: ChallengeListProp
         return (
           <button
             aria-current={isSelected ? "true" : undefined}
-            className={`w-full cursor-pointer rounded-xl px-3.5 py-3 text-left transition-colors ${
-              isSelected ? "bg-stone-100" : "bg-transparent hover:bg-stone-50"
+            className={`group w-full cursor-pointer rounded-2xl px-4 py-3.5 text-left transition-all ${
+              isSelected
+                ? "bg-zinc-900 text-white shadow-sm"
+                : "bg-transparent hover:bg-zinc-50"
             }`}
             key={item.id}
             onClick={() => onSelect(item.id)}
             type="button"
           >
-            <span className="block text-[13px] font-semibold leading-snug text-zinc-900">
+            <span
+              className={`block text-[13px] font-semibold leading-snug ${
+                isSelected ? "text-white" : "text-zinc-900"
+              }`}
+            >
               {item.title}
             </span>
-            <span className="mt-0.5 block text-xs text-zinc-500">{item.position}</span>
-            <ApplicationStatusBadge status={item.applicationStatus} />
+            <span
+              className={`mt-0.5 block text-xs ${isSelected ? "text-zinc-400" : "text-zinc-500"}`}
+            >
+              {item.position}
+            </span>
+            <ApplicationStatusBadge status={item.applicationStatus} isSelected={isSelected} />
           </button>
         );
       })}

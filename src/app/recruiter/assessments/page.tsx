@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { RecruiterSidebar } from "@/app/recruiter/challenges/new/components/recruiter-sidebar";
 import { ApiClientError, apiFetch } from "@/lib/api-client";
 
 interface CurrentUser {
@@ -286,13 +286,6 @@ function getSafeRepositoryHref(rawUrl: string): string | null {
   } catch {
     return null;
   }
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 0 || !parts[0]) return "RC";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
 async function fetchInitialContext(): Promise<{
@@ -610,83 +603,22 @@ export default function AssessmentsPage() {
     : null;
 
   return (
-    <div className="min-h-screen flex bg-white text-zinc-900">
-      {/* Sidebar Kiri */}
-      <aside className="w-60 shrink-0 border-r border-zinc-200 flex flex-col justify-between bg-white">
-        <div className="p-5">
-          {/* Logo Brand */}
-          <div className="flex items-center gap-2.5 px-2 mb-7">
-            <div className="w-7 h-7 rounded-lg bg-zinc-900 text-white flex items-center justify-center text-xs font-bold">
-              P
-            </div>
-            <span className="font-semibold text-base tracking-tight text-zinc-900">
-              ProofHire
-            </span>
-          </div>
+    <div className="min-h-screen bg-[#f7f7f5] text-zinc-900 md:flex">
+      <RecruiterSidebar activePath="/recruiter/assessments" userName={currentUser?.name} />
 
-          {/* Menu Navigasi */}
-          <nav className="space-y-1">
-            <Link
-              href="/recruiter/challenges/new"
-              className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors"
-            >
-              <svg
-                className="w-4 h-4 text-zinc-400"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M12 5v14M5 12h14" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              Buat tantangan
-            </Link>
+              {/* Header & Dropdown Tantangan */}
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10">
+        <div className="mx-auto max-w-6xl">
 
-            <Link
-              href="/recruiter/assessments"
-              className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium bg-zinc-100 text-zinc-900"
-            >
-              <svg
-                className="w-4 h-4 text-zinc-700"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path
-                  d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              Penilaian karya
-            </Link>
-          </nav>
-        </div>
-
-        {/* Profil Recruiter di Bawah Sidebar */}
-        <div className="p-4 border-t border-zinc-200 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center text-xs font-semibold text-zinc-700">
-            {getInitials(currentUser?.name ?? "Recruiter")}
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-zinc-900 truncate">
-              {currentUser?.name ?? "Recruiter"}
-            </p>
-            <p className="text-[11px] text-zinc-500">Recruiter</p>
-          </div>
-        </div>
-      </aside>
-
-      {/* Konten Utama */}
-      <main className="flex-1 p-8 max-w-6xl">
-        {/* Header & Dropdown Tantangan */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-zinc-200">
+        <div className="animate-rise flex flex-col gap-4 border-b border-zinc-200/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+            <p className="text-[11px] font-semibold tracking-[0.2em] text-emerald-600 uppercase">
+              Ruang kerja recruiter
+            </p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
               Penilaian karya
             </h1>
-            <p className="text-sm text-zinc-500 mt-1">
+            <p className="mt-2 text-sm text-zinc-500">
               Nilai karya kandidat yang masuk pada tantanganmu.
             </p>
           </div>
@@ -703,7 +635,7 @@ export default function AssessmentsPage() {
               value={selectedChallengeId}
               onChange={(e) => handleChallengeChange(e.target.value)}
               disabled={isLoadingInitial || challenges.length === 0}
-              className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 disabled:bg-zinc-50 disabled:text-zinc-400"
+              className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 shadow-sm transition focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none disabled:bg-zinc-50 disabled:text-zinc-400"
             >
               {challenges.length === 0 ? (
                 <option value="">Belum ada tantangan</option>
@@ -720,7 +652,7 @@ export default function AssessmentsPage() {
 
         {/* State: Memuat Data */}
         {(isLoadingInitial || isLoadingDetail) && !loadError && (
-          <div className="mt-8 rounded-xl border border-zinc-200 p-12 text-center">
+          <div className="mt-8 rounded-3xl border border-zinc-200/80 bg-white p-12 shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)] text-center">
             <div className="inline-block w-6 h-6 border-2 border-zinc-300 border-t-zinc-900 rounded-full animate-spin mb-3" />
             <p className="text-sm font-medium text-zinc-700">Memuat data karya...</p>
           </div>
@@ -728,7 +660,7 @@ export default function AssessmentsPage() {
 
         {/* State: Gagal Memuat */}
         {!isLoadingInitial && !isLoadingDetail && loadError && (
-          <div className="mt-8 rounded-xl border border-zinc-200 p-12 flex flex-col items-center justify-center text-center">
+          <div className="mt-8 rounded-3xl border border-zinc-200/80 bg-white p-12 shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)] flex flex-col items-center justify-center text-center">
             <div className="w-9 h-9 rounded-full border border-zinc-300 flex items-center justify-center text-zinc-600 mb-3">
               !
             </div>
@@ -741,7 +673,7 @@ export default function AssessmentsPage() {
             <button
               type="button"
               onClick={handleRetry}
-              className="mt-4 rounded-lg border border-zinc-200 bg-white px-4 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50 transition-colors"
+              className="mt-4 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-xs font-medium text-zinc-800 hover:bg-zinc-50 transition-colors"
             >
               Coba lagi
             </button>
@@ -753,7 +685,7 @@ export default function AssessmentsPage() {
           !isLoadingDetail &&
           !loadError &&
           submissions.length === 0 && (
-            <div className="mt-8 rounded-xl border border-zinc-200 p-12 text-center">
+            <div className="mt-8 rounded-3xl border border-zinc-200/80 bg-white p-12 shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)] text-center">
               <p className="text-sm font-medium text-zinc-900">
                 Belum ada karya masuk
               </p>
@@ -771,11 +703,11 @@ export default function AssessmentsPage() {
           activeSubmission && (
             <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
               {/* Kolom Kiri: Karya Masuk */}
-              <section className="lg:col-span-4">
+              <section className="lg:sticky lg:top-24 lg:col-span-4">
                 <h2 className="text-xs font-medium text-zinc-500 mb-3">
                   Karya masuk
                 </h2>
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 rounded-3xl border border-zinc-200/80 bg-white p-2 shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)]">
                   {submissions.map((item) => {
                     const isSelected = item.id === activeSubmission.id;
                     const assessed = item.status === "ASSESSED";
@@ -810,7 +742,7 @@ export default function AssessmentsPage() {
               </section>
 
               {/* Kolom Kanan: Detail Karya & Form Penilaian */}
-              <section className="lg:col-span-8">
+              <section className="animate-rise min-w-0 rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)] sm:p-8 lg:col-span-8">
                 <div>
                   <h2 className="text-lg font-semibold text-zinc-900">
                     {activeSubmission.candidateName}
@@ -916,7 +848,7 @@ export default function AssessmentsPage() {
                   </div>
 
                   {/* Box Skor Akhir */}
-                  <div className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50/60 px-5 py-4 flex items-center justify-between gap-4">
+                  <div className="mt-4 rounded-2xl border border-zinc-200/80 bg-zinc-50 px-5 py-4 flex items-center justify-between gap-4">
                     <div>
                       <p className="text-sm font-medium text-zinc-900">
                         Skor akhir
@@ -966,7 +898,7 @@ export default function AssessmentsPage() {
                         type="button"
                         onClick={() => void handleSubmitAssessment()}
                         disabled={isSubmitting || !allCriteriaSelected}
-                        className="rounded-lg bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-zinc-800 transition-colors disabled:bg-zinc-400 disabled:cursor-not-allowed"
+                        className="rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white shadow-[0_12px_28px_-14px_rgba(24,24,27,0.8)] transition-all hover:bg-zinc-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-zinc-400"
                       >
                         {isSubmitting ? "Menyimpan..." : "Simpan penilaian"}
                       </button>
@@ -976,6 +908,7 @@ export default function AssessmentsPage() {
               </section>
             </div>
           )}
+        </div>
       </main>
     </div>
   );

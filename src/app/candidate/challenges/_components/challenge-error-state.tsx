@@ -6,7 +6,7 @@ interface ChallengeErrorStateProps {
 
 export function ChallengeErrorState({ onRetry }: ChallengeErrorStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-zinc-200 bg-white px-6 py-14 text-center">
+    <div className="animate-rise flex flex-col items-center justify-center rounded-3xl border border-zinc-200/80 bg-white px-6 py-14 text-center shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)]">
       <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-full text-zinc-500">
         <svg
           aria-hidden="true"
