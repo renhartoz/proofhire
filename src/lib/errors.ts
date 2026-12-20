@@ -9,7 +9,12 @@ export type ErrorCode =
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "CONFLICT"
-  | "INTERNAL_ERROR";
+  | "INTERNAL_ERROR"
+  // Kode error domain Milestone 2
+  | "STAGE_NOT_ACTIVE"
+  | "INVALID_STATUS_TRANSITION"
+  | "RUBRIC_LOCKED"
+  | "ALREADY_ASSESSED";
 
 export interface ErrorDetail {
   field: string;

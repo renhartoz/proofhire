@@ -1,4 +1,4 @@
-import { ApplicationStatus } from "@/generated/prisma/enums";
+import { ApplicationStatus, StageProgressStatus } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -13,6 +13,7 @@ const applicationPublicSelect = {
   id: true,
   challengeId: true,
   status: true,
+  currentStageId: true,
   createdAt: true,
 } as const;
 
@@ -46,14 +47,31 @@ export async function findApplicationByChallengeAndCandidate(
   });
 }
 
-export async function createApplication(params: { challengeId: string; candidateId: string }) {
-  return prisma.application.create({
-    data: {
-      challengeId: params.challengeId,
-      candidateId: params.candidateId,
-      status: ApplicationStatus.APPLIED,
-    },
-    select: applicationPublicSelect,
+export async function createApplication(params: {
+  challengeId: string;
+  candidateId: string;
+  stageId: string;
+}) {
+  return prisma.$transaction(async (tx) => {
+    const application = await tx.application.create({
+      data: {
+        challengeId: params.challengeId,
+        candidateId: params.candidateId,
+        status: ApplicationStatus.BERJALAN,
+        currentStageId: params.stageId,
+      },
+      select: applicationPublicSelect,
+    });
+
+    await tx.applicationStage.create({
+      data: {
+        applicationId: application.id,
+        stageId: params.stageId,
+        status: StageProgressStatus.BELUM_KIRIM,
+      },
+    });
+
+    return application;
   });
 }
 
@@ -65,6 +83,18 @@ export async function findApplicationById(applicationId: string) {
       challengeId: true,
       candidateId: true,
       status: true,
+      currentStageId: true,
+    },
+  });
+}
+
+export async function findStageById(stageId: string) {
+  return prisma.stage.findUnique({
+    where: { id: stageId },
+    select: {
+      id: true,
+      challengeId: true,
+      order: true,
     },
   });
 }
@@ -117,9 +147,14 @@ export async function createSubmissionAndMarkSubmitted(params: {
       select: submissionPublicSelect,
     });
 
-    await tx.application.update({
-      where: { id: params.applicationId },
-      data: { status: ApplicationStatus.SUBMITTED },
+    await tx.applicationStage.update({
+      where: {
+        applicationId_stageId: {
+          applicationId: params.applicationId,
+          stageId: params.stageId,
+        },
+      },
+      data: { status: StageProgressStatus.MENUNGGU_PENILAIAN },
     });
 
     return submission;

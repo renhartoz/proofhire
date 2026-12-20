@@ -84,11 +84,11 @@ export function ApplicationActionCard({
   }
 
   const isSubmittedState =
-    myApplication.status === "SUBMITTED" ||
-    myApplication.status === "ASSESSED" ||
-    myApplication.submission !== null;
+    myApplication.submission !== null ||
+    myApplication.status === "GUGUR" ||
+    myApplication.status === "DITERIMA";
 
-  // Keadaan c: Karya terkirim (status SUBMITTED maupun ASSESSED tampil identik tanpa rubrik/skor)
+  // Keadaan c: Karya terkirim (tanpa membocorkan rubrik/skor)
   if (isSubmittedState) {
     return (
       <section className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 sm:p-6">

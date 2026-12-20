@@ -174,7 +174,8 @@ function normalizeSubmissionRecord(
     (appObj && typeof appObj.status === "string" ? appObj.status : undefined) ??
     fallbackAppStatus;
 
-  const isAssessed = assessment !== null || appStatus === "ASSESSED";
+  const isAssessed =
+    assessment !== null || appStatus === "DITERIMA" || appStatus === "GUGUR";
 
   return {
     id: sub.id,

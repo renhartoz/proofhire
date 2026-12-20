@@ -1,10 +1,14 @@
+import { StageProgressStatus } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 
 export interface CreateAssessmentRecordInput {
   submissionId: string;
   applicationId: string;
+  stageId: string;
   recruiterId: string;
   totalScore: number;
+  passed: boolean;
+  decisionReason: string;
   notes: string | null;
   scores: Array<{
     criterionId: string;
@@ -34,6 +38,7 @@ export async function findSubmissionForAssessment(submissionId: string) {
           id: true,
           status: true,
           challengeId: true,
+          currentStageId: true,
           challenge: {
             select: {
               id: true,
@@ -55,11 +60,13 @@ export async function findSubmissionForAssessment(submissionId: string) {
           id: true,
           name: true,
           order: true,
+          passThreshold: true,
           criteria: {
             select: {
               id: true,
               name: true,
               weight: true,
+              minScore: true,
               maxScore: true,
             },
           },
@@ -78,6 +85,8 @@ export async function createAssessmentWithTransaction(
         submissionId: input.submissionId,
         recruiterId: input.recruiterId,
         totalScore: input.totalScore,
+        passed: input.passed,
+        decisionReason: input.decisionReason,
         notes: input.notes,
         scores: {
           create: input.scores.map((item) => ({
@@ -94,6 +103,7 @@ export async function createAssessmentWithTransaction(
                 id: true,
                 name: true,
                 weight: true,
+                minScore: true,
                 maxScore: true,
               },
             },
@@ -102,9 +112,14 @@ export async function createAssessmentWithTransaction(
       },
     });
 
-    await tx.application.update({
-      where: { id: input.applicationId },
-      data: { status: "ASSESSED" },
+    await tx.applicationStage.update({
+      where: {
+        applicationId_stageId: {
+          applicationId: input.applicationId,
+          stageId: input.stageId,
+        },
+      },
+      data: { status: StageProgressStatus.DINILAI },
     });
 
     return assessment;
