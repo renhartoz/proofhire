@@ -22,7 +22,7 @@ function ApplicationStatusBadge({
     return null;
   }
 
-  if (status === "APPLIED") {
+  if (status === "BERJALAN") {
     return (
       <span
         className={`mt-2 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
@@ -32,12 +32,24 @@ function ApplicationStatusBadge({
         }`}
       >
         <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-        Sudah dilamar
+        Lamaran berjalan
       </span>
     );
   }
 
-  // SUBMITTED dan ASSESSED sama-sama tampil sebagai "Karya terkirim" tanpa membocorkan skor
+  if (status === "GUGUR") {
+    return (
+      <span
+        className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+          isSelected ? "bg-red-400/15 text-red-200" : "bg-red-50 text-red-700"
+        }`}
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
+        Gugur
+      </span>
+    );
+  }
+
   return (
     <span
       className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
@@ -45,7 +57,7 @@ function ApplicationStatusBadge({
       }`}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-      Karya terkirim
+      Diterima
     </span>
   );
 }

@@ -1,4 +1,5 @@
 import { AppError, type ErrorDetail } from "@/lib/errors";
+import { calculateWeightedScore, roundScore } from "@/lib/scoring";
 import {
   createAssessmentWithTransaction,
   findSubmissionForAssessment,
@@ -20,13 +21,11 @@ export interface AssessmentResult {
   submissionId: string;
   recruiterId: string;
   totalScore: number;
+  passed: boolean;
+  decisionReason: string;
   notes: string | null;
   assessedAt: string;
   scores: AssessmentScoreResult[];
-}
-
-function roundTwoDecimals(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
 function isPrismaUniqueConstraintError(error: unknown): boolean {
@@ -59,8 +58,16 @@ export async function submitSubmissionAssessment(
   }
 
   // Cek apakah kiriman sudah pernah dinilai sebelumnya
-  if (submission.assessment || submission.application.status === "ASSESSED") {
-    throw new AppError(409, "CONFLICT", "Kiriman karya ini sudah pernah dinilai");
+  if (submission.assessment) {
+    throw new AppError(409, "ALREADY_ASSESSED", "Kiriman karya ini sudah pernah dinilai");
+  }
+
+  if (submission.application.status !== "BERJALAN") {
+    throw new AppError(
+      400,
+      "INVALID_STATUS_TRANSITION",
+      "Lamaran tidak sedang berjalan sehingga tidak dapat dinilai",
+    );
   }
 
   const stageCriteria = submission.stage.criteria;
@@ -107,21 +114,38 @@ export async function submitSubmissionAssessment(
     );
   }
 
-  // Hitung skor akhir berbobot skala 0..100: round(SUM(weight * score / 5), 2)
-  const rawTotal = stageCriteria.reduce((acc, criterion) => {
-    const score = submittedScoreMap.get(criterion.id) ?? 0;
-    const maxScore = criterion.maxScore > 0 ? criterion.maxScore : 5;
-    return acc + (criterion.weight * score) / maxScore;
-  }, 0);
+  // Hitung skor akhir berbobot skala 0..100: round(SUM(weight * score / maxScore), 2)
+  const totalScore = calculateWeightedScore(
+    stageCriteria.map((criterion) => ({
+      id: criterion.id,
+      name: criterion.name,
+      weight: criterion.weight,
+      minScore: criterion.minScore,
+      maxScore: criterion.maxScore,
+    })),
+    input.scores,
+  );
 
-  const totalScore = roundTwoDecimals(rawTotal);
+  const passThreshold = Number(submission.stage.passThreshold);
+  const thresholdMet = totalScore >= passThreshold;
+  const minimumScoreMet = stageCriteria.every(
+    (criterion) => (submittedScoreMap.get(criterion.id) ?? 0) >= criterion.minScore,
+  );
+  const passed = thresholdMet && minimumScoreMet;
+
+  const decisionReason = passed
+    ? `Lulus tahap ${submission.stage.name} (skor ${totalScore} >= ambang ${passThreshold}, seluruh dimensi memenuhi minimum).`
+    : `Gugur pada tahap ${submission.stage.name} (skor ${totalScore}, ambang ${passThreshold}).`;
 
   try {
     const created = await createAssessmentWithTransaction({
       submissionId: submission.id,
       applicationId: submission.applicationId,
+      stageId: submission.stageId,
       recruiterId,
       totalScore,
+      passed,
+      decisionReason,
       notes: input.notes && input.notes.length > 0 ? input.notes : null,
       scores: stageCriteria.map((criterion) => ({
         criterionId: criterion.id,
@@ -133,7 +157,9 @@ export async function submitSubmissionAssessment(
       id: created.id,
       submissionId: created.submissionId,
       recruiterId: created.recruiterId,
-      totalScore: roundTwoDecimals(Number(created.totalScore)),
+      totalScore: roundScore(Number(created.totalScore)),
+      passed: created.passed,
+      decisionReason: created.decisionReason,
       notes: created.notes,
       assessedAt: created.assessedAt.toISOString(),
       scores: created.scores.map((s) => {
@@ -145,15 +171,13 @@ export async function submitSubmissionAssessment(
           weight: s.criterion.weight,
           maxScore,
           score: s.score,
-          weightedContribution: roundTwoDecimals(
-            (s.criterion.weight * s.score) / maxScore,
-          ),
+          weightedContribution: roundScore((s.criterion.weight * s.score) / maxScore),
         };
       }),
     };
   } catch (error: unknown) {
     if (isPrismaUniqueConstraintError(error)) {
-      throw new AppError(409, "CONFLICT", "Kiriman karya ini sudah pernah dinilai");
+      throw new AppError(409, "ALREADY_ASSESSED", "Kiriman karya ini sudah pernah dinilai");
     }
     throw error;
   }

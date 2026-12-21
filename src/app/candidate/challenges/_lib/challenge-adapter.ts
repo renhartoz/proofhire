@@ -12,7 +12,7 @@ import { apiFetch } from "@/lib/api-client";
 
 export const USE_MOCK = false;
 
-export type CandidateApplicationStatus = "APPLIED" | "SUBMITTED" | "ASSESSED";
+export type CandidateApplicationStatus = "BERJALAN" | "GUGUR" | "DITERIMA";
 
 export interface CandidateChallengeListItem {
   id: string;

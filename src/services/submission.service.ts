@@ -1,5 +1,6 @@
 import { Prisma } from "@/generated/prisma/client";
 import type { ApplicationStatus } from "@/generated/prisma/enums";
+import { assertApplicationCandidate } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import * as submissionRepo from "@/repositories/submission.repo";
 import { createSubmissionSchema, formatZodErrors } from "@/validators/submission.schema";
@@ -16,6 +17,7 @@ export interface ApplicationDto {
   id: string;
   challengeId: string;
   status: ApplicationStatus;
+  currentStageId: string;
   createdAt: Date;
 }
 
@@ -60,10 +62,16 @@ export async function applyToChallenge(params: {
     throw new AppError(409, "CONFLICT", DUPLICATE_APPLICATION_MESSAGE);
   }
 
+  const firstStage = await submissionRepo.findStageByChallengeAndOrder(params.challengeId, 1);
+  if (!firstStage) {
+    throw new AppError(404, "NOT_FOUND", "Tahap tantangan tidak ditemukan");
+  }
+
   try {
     return await submissionRepo.createApplication({
       challengeId: params.challengeId,
       candidateId: params.candidateId,
+      stageId: firstStage.id,
     });
   } catch (error) {
     if (isUniqueConstraintViolation(error)) {
@@ -90,13 +98,17 @@ export async function submitWork(params: {
   candidateId: string;
   rawInput: unknown;
 }): Promise<SubmissionDto> {
-  const application = await submissionRepo.findApplicationById(params.applicationId);
-  if (!application) {
-    throw new AppError(404, "NOT_FOUND", "Lamaran tidak ditemukan");
-  }
+  const application = await assertApplicationCandidate(
+    params.applicationId,
+    params.candidateId,
+  );
 
-  if (application.candidateId !== params.candidateId) {
-    throw new AppError(403, "FORBIDDEN", "Lamaran ini bukan milik Anda");
+  if (application.status !== "BERJALAN") {
+    throw new AppError(
+      400,
+      "INVALID_STATUS_TRANSITION",
+      "Lamaran tidak sedang berjalan sehingga tidak dapat menerima kiriman baru",
+    );
   }
 
   const parsed = createSubmissionSchema.safeParse(params.rawInput);
@@ -109,7 +121,7 @@ export async function submitWork(params: {
     );
   }
 
-  const stage = await submissionRepo.findStageByChallengeAndOrder(application.challengeId, 1);
+  const stage = await submissionRepo.findStageById(application.currentStageId);
   if (!stage) {
     throw new AppError(404, "NOT_FOUND", "Tahap tantangan tidak ditemukan");
   }
