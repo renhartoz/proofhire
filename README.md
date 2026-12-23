@@ -2,7 +2,7 @@
 
 Seleksi berbasis karya: recruiter menyusun tantangan + rubrik berbobot, kandidat mengirim karya, recruiter menilai dengan rubrik yang sama.
 
-Dokumen acuan: [`docs/spec.md`](docs/spec.md) — salinan dari folder `.docs/` dengan catatan adaptasi Prisma 7 / Next 16. PRD dan guideline Milestone 1 dibagikan terpisah oleh tim. Kontrak API dan aturan bisnis di spec adalah sumber kebenaran.
+Dokumen acuan: **Milestone 1 Technical Document** (PRD, guideline, dan spesifikasi teknis) dibagikan terpisah oleh tim. Kontrak API, status code, dan aturan bisnis mengikuti dokumen tersebut.
 
 ## Stack
 
@@ -15,26 +15,69 @@ Dokumen acuan: [`docs/spec.md`](docs/spec.md) — salinan dari folder `.docs/` d
 | Auth | `bcryptjs` + `jose` (JWT HS256) |
 | Validasi | `zod` 4 |
 
-## Setup lokal
+## Menjalankan dari clone baru (setup lokal)
 
-Prasyarat: Node.js >= 20.19 (disarankan 22/24/26), npm, dan akses ke project Supabase.
+**Prasyarat:** Node.js >= 20.19 (disarankan 22/24/26), npm, dan akses ke project Supabase (connection string).
 
 ```bash
-cp .env.example .env          # isi DATABASE_URL, DIRECT_URL, JWT_SECRET
+git clone https://github.com/renhartoz/proofhire.git
+cd proofhire
 npm install                   # postinstall otomatis menjalankan prisma generate
-npm run db:migrate            # membuat / menerapkan migration
-npm run db:seed               # akun fiktif untuk pengujian
-npm run dev                   # http://localhost:3000
+cp .env.example .env          # isi DATABASE_URL, DIRECT_URL, JWT_SECRET
+npm run db:migrate            # menerapkan migration yang ada ke database
+npm run db:seed               # membuat 2 akun fiktif untuk pengujian
+npm run dev                   # buka http://localhost:3000
 ```
 
-> **Penting:** Prisma CLI membaca `.env`, bukan `.env.local`. Keduanya di-ignore oleh Git; hanya `.env.example` yang di-commit.
+Buka `http://localhost:3000` — pengguna yang belum login akan diarahkan ke `/login`.
 
-### Connection string Supabase
+### Mengisi `.env`
 
-- `DATABASE_URL` = **Transaction pooler** (port 6543), username `postgres.<project-ref>`, tambahkan `?pgbouncer=true&uselibpqcompat=true&sslmode=require`.
-- `DIRECT_URL` = **Session pooler** (port 5432, untuk IPv4) atau **Direct connection**, tambahkan `?uselibpqcompat=true&sslmode=require`.
+```env
+DATABASE_URL="postgresql://postgres.<project-ref>:<password>@<pooler-host>:6543/postgres?pgbouncer=true&uselibpqcompat=true&sslmode=require"
+DIRECT_URL="postgresql://postgres.<project-ref>:<password>@<pooler-host>:5432/postgres?uselibpqcompat=true&sslmode=require"
+JWT_SECRET="<random-secret-minimal-32-karakter>"
+JWT_EXPIRES_IN="7d"
+NODE_ENV="development"
+```
 
-`sslmode=require` saja gagal di `node-postgres` (dianggap `verify-full`, sertifikat Supabase bukan CA publik). `uselibpqcompat=true` memakai semantik libpq: terenkripsi tanpa verifikasi CA.
+- `DATABASE_URL` = **Transaction pooler** (port 6543), `pgbouncer=true`.
+- `DIRECT_URL` = **Session pooler** (port 5432, IPv4) atau **Direct connection**, dipakai Prisma CLI untuk migration.
+- Salin URI persis dari Supabase Dashboard → **Connect**; username pooler adalah `postgres.<project-ref>`.
+- Pakai `uselibpqcompat=true&sslmode=require` — `sslmode=require` saja dianggap `verify-full` oleh `node-postgres` dan gagal karena sertifikat Supabase bukan CA publik.
+- **Penting:** Prisma CLI membaca `.env`, bukan `.env.local`. File `.env` di-ignore Git; hanya `.env.example` yang di-commit.
+
+### Akun seed
+
+| Role | Email | Password |
+|---|---|---|
+| RECRUITER | `recruiter@proofhire.test` | `Recruiter123!` |
+| CANDIDATE | `candidate@proofhire.test` | `Candidate123!` |
+
+Jalankan ulang `npm run db:seed` kapan pun untuk memastikan akun ini ada (idempoten).
+
+## Walkthrough 1 siklus seleksi (lokal)
+
+Gunakan dua sesi browser berbeda (misalnya jendela biasa + incognito) karena sesi disimpan di cookie `HttpOnly`.
+
+1. **Recruiter membuat tantangan**
+   - Login sebagai `recruiter@proofhire.test` / `Recruiter123!` → otomatis masuk `/recruiter/challenges/new`.
+   - Isi judul, posisi, deskripsi, dan instruksi tahap 1.
+   - Susun rubrik dengan beberapa kriteria; total bobot **wajib tepat 100%** (contoh: 30% dan 70%).
+   - Klik **Simpan tantangan** → tantangan + tahap 1 + kriteria tersimpan.
+2. **Kandidat melamar dan mengirim karya**
+   - Di sesi incognito, login sebagai `candidate@proofhire.test` / `Candidate123!` → masuk `/candidate/challenges`.
+   - Pilih tantangan (kandidat tidak melihat rubrik/skor), klik **Lamar**.
+   - Kirim tautan repositori `https://...` dan ringkasan singkat (minimal 20 karakter) → muncul konfirmasi **"Karya terkirim"**.
+3. **Recruiter menilai**
+   - Kembali ke sesi recruiter, buka `/recruiter/assessments`.
+   - Pilih tantangan dan kiriman kandidat, beri nilai 1–5 untuk setiap kriteria.
+   - Contoh: bobot 30% diberi nilai 4, bobot 70% diberi nilai 3 → skor akhir `30×4/5 + 70×3/5 = 66.00`.
+   - Simpan → skor akhir dihitung backend dan tersimpan di database.
+4. **Kandidat melihat status**
+   - Refresh halaman kandidat: status tetap ditampilkan sebagai **"Karya terkirim"** tanpa rubrik maupun skor.
+
+Untuk berpindah akun di browser yang sama, panggil `POST /api/auth/logout` (atau hapus cookie `proofhire_token`). API juga menerima header `Authorization: Bearer <token>` untuk pengujian Postman/curl.
 
 ## Scripts
 
@@ -48,7 +91,7 @@ npm run dev                   # http://localhost:3000
 | `npm run db:migrate` | `prisma migrate dev` |
 | `npm run db:seed` | Seed akun fiktif |
 
-## Pembagian kerja (jangan saling menimpa)
+## Pembagian kerja
 
 | Bagian | Fitur | Halaman | API | File milik |
 |---|---|---|---|---|
@@ -62,9 +105,9 @@ npm run dev                   # http://localhost:3000
 - `src/lib/errors.ts` — envelope respons + `AppError`
 - `src/lib/jwt.ts` — sign/verify JWT (aman untuk proxy)
 - `src/lib/auth.ts` — `requireAuth`, `requireRole`, `assertChallengeOwner`, cookie
+- `src/lib/auth-routes.ts` — path beranda per role
 - `src/lib/prisma.ts` — singleton Prisma 7
 - `src/lib/api-client.ts` — wrapper `fetch` untuk Client Components
-- `src/components/page-placeholder.tsx`
 - `src/proxy.ts` — guard route (pengganti `middleware.ts` di Next 16)
 - `prisma/schema.prisma`, `prisma/migrations/**`, `prisma/seed.ts`
 - `package.json`, `.env.example`, `README.md`
@@ -72,20 +115,32 @@ npm run dev                   # http://localhost:3000
 ## Struktur folder
 
 ```text
-docs/spec.md                            # salinan spec + catatan adaptasi Prisma 7/Next 16
 src/
 ├── app/
-│   ├── (auth)/login/page.tsx
-│   ├── (auth)/register/page.tsx
-│   ├── candidate/challenges/page.tsx
-│   ├── recruiter/challenges/new/page.tsx
-│   ├── recruiter/assessments/page.tsx
-│   └── api/...                         # 9 endpoint (lihat tabel di bawah)
-├── components/page-placeholder.tsx
-├── lib/{errors,jwt,auth,prisma,api-client}.ts
-├── validators/*.schema.ts
+│   ├── (auth)/
+│   │   ├── _components/auth-error-alert.tsx
+│   │   ├── _types.ts
+│   │   ├── layout.tsx
+│   │   ├── login/page.tsx
+│   │   └── register/page.tsx
+│   ├── candidate/challenges/
+│   │   ├── _components/
+│   │   ├── _lib/challenge-adapter.ts
+│   │   └── page.tsx
+│   ├── recruiter/
+│   │   ├── assessments/page.tsx
+│   │   └── challenges/new/
+│   │       ├── components/
+│   │       └── page.tsx
+│   ├── api/                            # 9 endpoint + logout (lihat tabel)
+│   ├── globals.css
+│   ├── layout.tsx
+│   └── page.tsx
+├── lib/{api-client,auth,auth-routes,errors,jwt,prisma}.ts
+├── repositories/*.repo.ts
 ├── services/*.service.ts
-└── repositories/*.repo.ts
+├── validators/*.schema.ts
+└── proxy.ts
 prisma/
 ├── schema.prisma                       # 8 entitas
 ├── migrations/20261212131634_init/
@@ -125,13 +180,6 @@ Semua respons memakai envelope di `src/lib/errors.ts`:
 7. TypeScript strict, tanpa `any`. Kandidat tidak boleh menerima `criteria` atau skor.
 8. Jangan commit `.env`, `src/generated/**`, atau `.next/**`.
 
-## Akun seed
-
-| Role | Email | Password |
-|---|---|---|
-| RECRUITER | `recruiter@proofhire.test` | `Recruiter123!` |
-| CANDIDATE | `candidate@proofhire.test` | `Candidate123!` |
-
 ## Git workflow
 
 - Branch per bagian: `feat/auth-module`, `feat/challenge-rubric`, `feat/candidate-submission`, `feat/recruiter-assessment`.
@@ -141,6 +189,7 @@ Semua respons memakai envelope di `src/lib/errors.ts`:
 
 ## Status saat ini
 
-- Fondasi: Next 16, Prisma 7 + migration awal 8 entitas, Supabase terhubung, seed siap.
-- Skeleton halaman dan 9 route handler mengembalikan `501 NOT_IMPLEMENTED`.
-- Setiap PIC mengganti stub di file miliknya; jangan menyentuh file bagian lain.
+- Semua fitur Milestone 1 sudah diimplementasikan: Akun & Akses, Tantangan & Rubrik, Lamaran & Kiriman Karya, Penilaian & Skor Berbobot.
+- 9 endpoint API aktif; tidak ada stub `501 NOT_IMPLEMENTED` yang tersisa.
+- Database: 1 migration awal (8 entitas), seed 2 akun fiktif.
+- Pengecekan lokal: `npm run typecheck`, `npm run lint`, `npm run build`.

@@ -1,5 +1,3 @@
-> **Catatan implementasi repo ini:** proyek memakai **Prisma 7** dan **Next.js 16**. Detail schema/generator/URL di bawah sudah diadaptasi (lihat `prisma/schema.prisma`), dan `src/middleware.ts` menjadi `src/proxy.ts`. Kontrak API, aturan bisnis, dan acceptance criteria tetap berlaku.
-
 # Technical Specification — ProofHire (Milestone 1)
 
 **Proyek:** ProofHire — Seleksi Berbasis Karya  

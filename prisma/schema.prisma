@@ -12,13 +12,32 @@ enum UserRole {
   RECRUITER
 }
 
+// Tingkat 1: Status Keseluruhan Lamaran (M2)
 enum ApplicationStatus {
-  APPLIED
-  SUBMITTED
-  ASSESSED
+  BERJALAN
+  GUGUR
+  DITERIMA
 }
 
-// === BAGIAN 1: AUTH & AKSES ===
+// Tingkat 3: Progres Per Tahap (M2)
+enum StageProgressStatus {
+  BELUM_KIRIM
+  MENUNGGU_PENILAIAN
+  DINILAI
+}
+
+enum AuditActorType {
+  RECRUITER
+  SYSTEM
+}
+
+enum AuditActionType {
+  ASSESSMENT
+  STAGE_ADVANCE
+  FINAL_DECISION
+  REACTIVATION
+}
+
 model User {
   id           String   @id @default(uuid())
   name         String
@@ -31,11 +50,11 @@ model User {
   challenges   Challenge[]   @relation("RecruiterChallenges")
   applications Application[] @relation("CandidateApplications")
   assessments  Assessment[]  @relation("RecruiterAssessments")
+  auditLogs    AuditLog[]    @relation("AuditActor")
 
   @@map("users")
 }
 
-// === BAGIAN 2: TANTANGAN & RUBRIK ===
 model Challenge {
   id          String   @id @default(uuid())
   recruiterId String   @map("recruiter_id")
@@ -54,16 +73,22 @@ model Challenge {
 }
 
 model Stage {
-  id           String   @id @default(uuid())
-  challengeId  String   @map("challenge_id")
-  name         String   @default("Tahap 1")
-  instructions String
-  order        Int      @default(1)
-  createdAt    DateTime @default(now()) @map("created_at")
+  id             String   @id @default(uuid())
+  challengeId    String   @map("challenge_id")
+  name           String // Misal: "Penyaringan", "Teknis", "Final"
+  instructions   String
+  order          Int // Urutan 1, 2, 3, ...
+  passThreshold  Decimal  @default(70.00) @map("pass_threshold") @db.Decimal(5, 2)
+  isRubricLocked Boolean  @default(false) @map("is_rubric_locked")
+  createdAt      DateTime @default(now()) @map("created_at")
 
-  challenge   Challenge    @relation(fields: [challengeId], references: [id], onDelete: Cascade)
-  criteria    Criterion[]
-  submissions Submission[]
+  challenge          Challenge          @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  criteria           Criterion[]
+  submissions        Submission[]
+  applicationStages  ApplicationStage[]
+  activeApplications Application[]      @relation("CurrentStage")
+  auditFromStages    AuditLog[]         @relation("AuditFromStage")
+  auditToStages      AuditLog[]         @relation("AuditToStage")
 
   @@unique([challengeId, order])
   @@map("stages")
@@ -75,6 +100,7 @@ model Criterion {
   name        String
   description String?
   weight      Int // Persentase 1-100; total per stageId wajib 100
+  minScore    Int     @default(1) @map("min_score") // Nilai minimum dimensi 1-5
   maxScore    Int     @default(5) @map("max_score")
 
   stage            Stage             @relation(fields: [stageId], references: [id], onDelete: Cascade)
@@ -84,22 +110,44 @@ model Criterion {
   @@map("criteria")
 }
 
-// === BAGIAN 3: LAMARAN & KIRIMAN KARYA ===
 model Application {
-  id          String            @id @default(uuid())
-  challengeId String            @map("challenge_id")
-  candidateId String            @map("candidate_id")
-  status      ApplicationStatus @default(APPLIED)
-  createdAt   DateTime          @default(now()) @map("created_at")
-  updatedAt   DateTime          @updatedAt @map("updated_at")
+  id             String            @id @default(uuid())
+  challengeId    String            @map("challenge_id")
+  candidateId    String            @map("candidate_id")
+  status         ApplicationStatus @default(BERJALAN)
+  // Tingkat 2: Penunjuk Tahap Aktif
+  currentStageId String            @map("current_stage_id")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
 
-  challenge   Challenge    @relation(fields: [challengeId], references: [id], onDelete: Cascade)
-  candidate   User         @relation("CandidateApplications", fields: [candidateId], references: [id], onDelete: Cascade)
-  submissions Submission[]
+  challenge       Challenge          @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  candidate       User               @relation("CandidateApplications", fields: [candidateId], references: [id], onDelete: Cascade)
+  currentStage    Stage              @relation("CurrentStage", fields: [currentStageId], references: [id], onDelete: Restrict)
+  stageProgresses ApplicationStage[]
+  submissions     Submission[]
+  auditLogs       AuditLog[]
 
   @@unique([challengeId, candidateId])
   @@index([candidateId])
+  @@index([currentStageId])
   @@map("applications")
+}
+
+// BARU (M2): Pelacakan progres per tahap pada satu lamaran
+model ApplicationStage {
+  id            String              @id @default(uuid())
+  applicationId String              @map("application_id")
+  stageId       String              @map("stage_id")
+  status        StageProgressStatus @default(BELUM_KIRIM)
+  unlockedAt    DateTime            @default(now()) @map("unlocked_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  stage       Stage       @relation(fields: [stageId], references: [id], onDelete: Restrict)
+
+  @@unique([applicationId, stageId])
+  @@index([stageId])
+  @@map("application_stages")
 }
 
 model Submission {
@@ -111,22 +159,25 @@ model Submission {
   submittedAt   DateTime @default(now()) @map("submitted_at")
 
   application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  stage       Stage       @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  stage       Stage       @relation(fields: [stageId], references: [id], onDelete: Restrict)
   assessment  Assessment?
+  aiSummary   AiSummary?
 
   @@unique([applicationId, stageId])
   @@index([stageId])
   @@map("submissions")
 }
 
-// === BAGIAN 4: PENILAIAN & SKOR ===
 model Assessment {
-  id           String   @id @default(uuid())
-  submissionId String   @unique @map("submission_id")
-  recruiterId  String   @map("recruiter_id")
-  totalScore   Decimal  @map("total_score") @db.Decimal(5, 2)
-  notes        String?
-  assessedAt   DateTime @default(now()) @map("assessed_at")
+  id                  String   @id @default(uuid())
+  submissionId        String   @unique @map("submission_id")
+  recruiterId         String   @map("recruiter_id")
+  totalScore          Decimal  @map("total_score") @db.Decimal(5, 2)
+  passed              Boolean
+  decisionReason      String   @map("decision_reason")
+  qualitativeFeedback String?  @map("qualitative_feedback") // Ringkasan umpan balik kualitatif untuk kandidat
+  notes               String? // Catatan internal recruiter (tidak ditampilkan ke kandidat)
+  assessedAt          DateTime @default(now()) @map("assessed_at")
 
   submission Submission        @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   recruiter  User              @relation("RecruiterAssessments", fields: [recruiterId], references: [id], onDelete: Cascade)
@@ -137,14 +188,55 @@ model Assessment {
 }
 
 model AssessmentScore {
-  id           String @id @default(uuid())
-  assessmentId String @map("assessment_id")
-  criterionId  String @map("criterion_id")
-  score        Int // Wajib 1..5 (divalidasi di backend)
+  id                  String  @id @default(uuid())
+  assessmentId        String  @map("assessment_id")
+  criterionId         String  @map("criterion_id")
+  score               Int // Wajib 1..5
+  qualitativeFeedback String? @map("qualitative_feedback") // Umpan balik kualitatif per dimensi (boleh dilihat kandidat)
 
   assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
   criterion  Criterion  @relation(fields: [criterionId], references: [id], onDelete: Restrict)
 
   @@unique([assessmentId, criterionId])
   @@map("assessment_scores")
+}
+
+// BARU (M2): Riwayat perubahan status & perpindahan tahap
+model AuditLog {
+  id            String            @id @default(uuid())
+  applicationId String            @map("application_id")
+  actorId       String?           @map("actor_id")
+  actorType     AuditActorType    @map("actor_type")
+  actionType    AuditActionType   @map("action_type")
+  fromStatus    ApplicationStatus @map("from_status")
+  toStatus      ApplicationStatus @map("to_status")
+  fromStageId   String?           @map("from_stage_id")
+  toStageId     String?           @map("to_stage_id")
+  reason        String
+  createdAt     DateTime          @default(now()) @map("created_at")
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  actor       User?       @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  fromStage   Stage?      @relation("AuditFromStage", fields: [fromStageId], references: [id], onDelete: SetNull)
+  toStage     Stage?      @relation("AuditToStage", fields: [toStageId], references: [id], onDelete: SetNull)
+
+  @@index([applicationId, createdAt])
+  @@map("audit_logs")
+}
+
+// BARU (M2): Cache hasil ringkasan AI per kiriman
+model AiSummary {
+  id                      String   @id @default(uuid())
+  submissionId            String   @unique @map("submission_id")
+  mentionedStack          Json     @map("mentioned_stack") // string[]
+  claimedFeatures         Json     @map("claimed_features") // string[]
+  manualVerificationItems Json     @map("manual_verification_items") // string[]
+  sourceReadmeFetched     Boolean  @default(false) @map("source_readme_fetched")
+  modelUsed               String?  @map("model_used")
+  generatedAt             DateTime @default(now()) @map("generated_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@map("ai_summaries")
 }

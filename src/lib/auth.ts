@@ -1,3 +1,4 @@
+import type { Application, Challenge, Submission } from "@/generated/prisma/client";
 import { AppError } from "@/lib/errors";
 import {
   AUTH_COOKIE_NAME,
@@ -32,7 +33,14 @@ function readCookie(request: Request, name: string): string | null {
     const separator = part.indexOf("=");
     if (separator === -1) continue;
     const key = part.slice(0, separator).trim();
-    if (key === name) return decodeURIComponent(part.slice(separator + 1).trim());
+    if (key === name) {
+      const rawValue = part.slice(separator + 1).trim();
+      try {
+        return decodeURIComponent(rawValue);
+      } catch {
+        return rawValue;
+      }
+    }
   }
 
   return null;
@@ -72,11 +80,19 @@ export function requireRole(user: AuthUser, allowedRole: AuthRole): void {
   }
 }
 
+/**
+ * Guard kepemilikan terpusat (Milestone 2).
+ * Semua helper melempar AppError 404/403 dan mengembalikan record yang sudah
+ * diverifikasi agar service tidak perlu mengulang query kepemilikan.
+ */
+
 /** 404 bila tantangan tidak ada, 403 bila bukan milik recruiter tersebut. */
-export async function assertChallengeOwner(challengeId: string, recruiterId: string): Promise<void> {
+export async function assertChallengeOwner(
+  challengeId: string,
+  recruiterId: string,
+): Promise<Challenge> {
   const challenge = await prisma.challenge.findUnique({
     where: { id: challengeId },
-    select: { recruiterId: true },
   });
 
   if (!challenge) {
@@ -86,6 +102,90 @@ export async function assertChallengeOwner(challengeId: string, recruiterId: str
   if (challenge.recruiterId !== recruiterId) {
     throw new AppError(403, "FORBIDDEN", "Tantangan ini bukan milik Anda");
   }
+
+  return challenge;
+}
+
+/** 404 bila lamaran tidak ada, 403 bila bukan milik kandidat tersebut. */
+export async function assertApplicationCandidate(
+  applicationId: string,
+  candidateId: string,
+): Promise<Application> {
+  const application = await prisma.application.findUnique({
+    where: { id: applicationId },
+  });
+
+  if (!application) {
+    throw new AppError(404, "NOT_FOUND", "Lamaran tidak ditemukan");
+  }
+
+  if (application.candidateId !== candidateId) {
+    throw new AppError(403, "FORBIDDEN", "Lamaran ini bukan milik Anda");
+  }
+
+  return application;
+}
+
+/** 404 bila lamaran tidak ada, 403 bila tantangannya bukan milik recruiter tersebut. */
+export async function assertApplicationRecruiter(
+  applicationId: string,
+  recruiterId: string,
+): Promise<Application> {
+  const application = await prisma.application.findUnique({
+    where: { id: applicationId },
+    include: {
+      challenge: {
+        select: { recruiterId: true },
+      },
+    },
+  });
+
+  if (!application) {
+    throw new AppError(404, "NOT_FOUND", "Lamaran tidak ditemukan");
+  }
+
+  if (application.challenge.recruiterId !== recruiterId) {
+    throw new AppError(
+      403,
+      "FORBIDDEN",
+      "Lamaran ini bukan milik tantangan Anda",
+    );
+  }
+
+  return application;
+}
+
+/** 404 bila kiriman tidak ada, 403 bila tantangannya bukan milik recruiter tersebut. */
+export async function assertSubmissionRecruiter(
+  submissionId: string,
+  recruiterId: string,
+): Promise<Submission> {
+  const submission = await prisma.submission.findUnique({
+    where: { id: submissionId },
+    include: {
+      application: {
+        select: {
+          challenge: {
+            select: { recruiterId: true },
+          },
+        },
+      },
+    },
+  });
+
+  if (!submission) {
+    throw new AppError(404, "NOT_FOUND", "Kiriman karya tidak ditemukan");
+  }
+
+  if (submission.application.challenge.recruiterId !== recruiterId) {
+    throw new AppError(
+      403,
+      "FORBIDDEN",
+      "Anda tidak berhak menilai karya pada tantangan milik recruiter lain",
+    );
+  }
+
+  return submission;
 }
 
 export function buildAuthCookie(token: string): string {
