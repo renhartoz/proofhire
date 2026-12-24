@@ -1,5 +1,5 @@
 import { Prisma } from "@/generated/prisma/client";
-import type { ApplicationStatus } from "@/generated/prisma/enums";
+import { StageProgressStatus, type ApplicationStatus } from "@/generated/prisma/enums";
 import { assertApplicationCandidate } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import * as submissionRepo from "@/repositories/submission.repo";
@@ -85,13 +85,14 @@ export async function applyToChallenge(params: {
 }
 
 /**
- * API #8 — Kandidat mengirim karya untuk lamaran miliknya pada Tahap 1 (order = 1).
+ * API #8 (M2 Fungsi 4) — Kandidat mengirim karya untuk tahap aktif lamaran miliknya.
  * Urutan wajib:
- * 1. Application ada (404)
- * 2. Application milik kandidat pemanggil (403)
+ * 1. Kepemilikan lamaran via assertApplicationCandidate (404/403)
+ * 2. Status lamaran harus BERJALAN (400 INVALID_STATUS_TRANSITION)
  * 3. Validasi body dengan Zod (400 VALIDATION_ERROR + details per field)
- * 4. Ambil stage order = 1 dari tantangan terkait & cek belum pernah submit (409)
- * 5. Simpan submission + ubah status application jadi SUBMITTED dalam satu transaksi (+ tangkap P2002)
+ * 4. Jika stageId dikirim dan bukan application.currentStageId -> 400 STAGE_NOT_ACTIVE
+ * 5. ApplicationStage untuk (applicationId, currentStageId) harus ada dan BELUM_KIRIM -> 409 CONFLICT
+ * 6. Simpan submission + ubah ApplicationStage jadi MENUNGGU_PENILAIAN dalam satu transaksi (+ tangkap P2002)
  */
 export async function submitWork(params: {
   applicationId: string;
@@ -121,23 +122,29 @@ export async function submitWork(params: {
     );
   }
 
-  const stage = await submissionRepo.findStageById(application.currentStageId);
-  if (!stage) {
-    throw new AppError(404, "NOT_FOUND", "Tahap tantangan tidak ditemukan");
+  if (
+    parsed.data.stageId !== undefined &&
+    parsed.data.stageId !== application.currentStageId
+  ) {
+    throw new AppError(
+      400,
+      "STAGE_NOT_ACTIVE",
+      "Tahap yang dipilih bukan tahap aktif saat ini",
+    );
   }
 
-  const existingSubmission = await submissionRepo.findSubmissionByApplicationAndStage(
+  const applicationStage = await submissionRepo.findApplicationStage(
     application.id,
-    stage.id,
+    application.currentStageId,
   );
-  if (existingSubmission) {
+  if (!applicationStage || applicationStage.status !== StageProgressStatus.BELUM_KIRIM) {
     throw new AppError(409, "CONFLICT", DUPLICATE_SUBMISSION_MESSAGE);
   }
 
   try {
     return await submissionRepo.createSubmissionAndMarkSubmitted({
       applicationId: application.id,
-      stageId: stage.id,
+      stageId: application.currentStageId,
       repositoryUrl: parsed.data.repositoryUrl,
       summary: parsed.data.summary,
     });

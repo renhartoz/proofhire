@@ -115,6 +115,23 @@ export async function findStageByChallengeAndOrder(challengeId: string, order: n
   });
 }
 
+export async function findApplicationStage(applicationId: string, stageId: string) {
+  return prisma.applicationStage.findUnique({
+    where: {
+      applicationId_stageId: {
+        applicationId,
+        stageId,
+      },
+    },
+    select: {
+      id: true,
+      applicationId: true,
+      stageId: true,
+      status: true,
+    },
+  });
+}
+
 export async function findSubmissionByApplicationAndStage(
   applicationId: string,
   stageId: string,
