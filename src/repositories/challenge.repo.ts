@@ -1,5 +1,6 @@
+import { AppError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
-import type { CreateChallengeInput } from "@/validators/challenge.schema";
+import type { CreateChallengeInput, CriterionInput } from "@/validators/challenge.schema";
 
 /**
  * Bagian 2 — Challenge Repository
@@ -51,6 +52,56 @@ export async function createChallengeWithStageAndCriteria(
           },
         },
       },
+    });
+  });
+}
+
+export async function findStageForRubric(challengeId: string, stageId: string) {
+  return prisma.stage.findFirst({
+    where: { id: stageId, challengeId },
+    include: { criteria: true },
+  });
+}
+
+export async function replaceStageCriteria(
+  challengeId: string,
+  stageId: string,
+  criteria: CriterionInput[],
+) {
+  return prisma.$transaction(async (tx) => {
+    const stage = await tx.stage.findFirst({
+      where: { id: stageId, challengeId },
+      select: { id: true, isRubricLocked: true },
+    });
+
+    if (!stage) {
+      throw new AppError(404, "NOT_FOUND", "Tahap tidak ditemukan");
+    }
+
+    if (stage.isRubricLocked) {
+      throw new AppError(
+        409,
+        "RUBRIC_LOCKED",
+        "Rubrik tahap sudah terkunci dan tidak dapat diubah",
+      );
+    }
+
+    await tx.criterion.deleteMany({ where: { stageId } });
+
+    return tx.stage.update({
+      where: { id: stageId },
+      data: {
+        criteria: {
+          create: criteria.map((criterion) => ({
+            name: criterion.name,
+            description: criterion.description ?? null,
+            weight: criterion.weight,
+            minScore: criterion.minScore,
+            maxScore: 5,
+          })),
+        },
+      },
+      include: { criteria: true },
     });
   });
 }

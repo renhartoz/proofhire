@@ -6,8 +6,14 @@ import {
   createChallenge,
   getChallengeDetail,
   listChallenges,
+  updateStageRubric,
 } from "@/services/challenge.service";
-import { createChallengeSchema } from "@/validators/challenge.schema";
+import {
+  createChallengeSchema,
+  stageIdSchema,
+  updateStageRubricSchema,
+  type UpdateStageRubricInput,
+} from "@/validators/challenge.schema";
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -15,6 +21,9 @@ vi.mock("@/lib/prisma", () => ({
       create: vi.fn(),
       findMany: vi.fn(),
       findUnique: vi.fn(),
+    },
+    stage: {
+      findFirst: vi.fn(),
     },
     $transaction: vi.fn(),
   },
@@ -147,6 +156,50 @@ describe("createChallengeSchema M2", () => {
       ],
     });
     expect(result.success).toBe(true);
+  });
+});
+
+describe("updateStageRubricSchema & stageIdSchema", () => {
+  it("menerima criteria dengan total bobot tepat 100", () => {
+    const result = updateStageRubricSchema.safeParse({
+      criteria: [
+        { name: "Kualitas Kode", weight: 40, minScore: 3 },
+        { name: "Dokumentasi", weight: 60, minScore: 2 },
+      ],
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("menolak total bobot 90 dengan error path criteria", () => {
+    const result = updateStageRubricSchema.safeParse({
+      criteria: [{ name: "Kualitas Kode", weight: 90, minScore: 3 }],
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.some((issue) => issue.path.join(".") === "criteria")).toBe(true);
+    }
+  });
+
+  it("menolak criteria kosong", () => {
+    const result = updateStageRubricSchema.safeParse({ criteria: [] });
+    expect(result.success).toBe(false);
+  });
+
+  it("menegakkan minScore 1..5 dan menolak nilai di luar rentang", () => {
+    const withMinScore = (minScore: number) =>
+      updateStageRubricSchema.safeParse({
+        criteria: [{ name: "Kualitas Kode", weight: 100, minScore }],
+      });
+
+    expect(withMinScore(1).success).toBe(true);
+    expect(withMinScore(5).success).toBe(true);
+    expect(withMinScore(0).success).toBe(false);
+    expect(withMinScore(6).success).toBe(false);
+  });
+
+  it("stageIdSchema menerima UUID dan menolak ID non-UUID", () => {
+    expect(stageIdSchema.safeParse("550e8400-e29b-41d4-a716-446655440000").success).toBe(true);
+    expect(stageIdSchema.safeParse("stage-1").success).toBe(false);
   });
 });
 
@@ -370,5 +423,177 @@ describe("challengeRepo & challengeService M2", () => {
     expect(detailSelect).not.toContain("passThreshold");
     expect(detailSelect).not.toContain("minScore");
     expect(detailSelect).not.toContain("isRubricLocked");
+  });
+});
+
+function makeRubricStage(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "stage-1",
+    challengeId: "challenge-1",
+    name: "Penyaringan",
+    instructions: "Kirim tautan repositori dan ringkasan solusi.",
+    order: 1,
+    passThreshold: decimalLike("70.00"),
+    isRubricLocked: false,
+    criteria: [
+      {
+        id: "criterion-1",
+        stageId: "stage-1",
+        name: "Kualitas Kode",
+        description: null,
+        weight: 100,
+        minScore: 3,
+        maxScore: 5,
+      },
+    ],
+    ...overrides,
+  };
+}
+
+const validRubricInput = updateStageRubricSchema.parse({
+  criteria: [
+    { name: "Kualitas Kode", weight: 50, minScore: 3 },
+    { name: "Dokumentasi", weight: 50, minScore: 2 },
+  ],
+});
+
+function mockChallengeOwner(recruiterId: string = recruiterUser.id) {
+  vi.mocked(prisma.challenge.findUnique).mockResolvedValue({ recruiterId } as unknown as Awaited<
+    ReturnType<typeof prisma.challenge.findUnique>
+  >);
+}
+
+function mockStageLookup(stage: ReturnType<typeof makeRubricStage> | null) {
+  vi.mocked(prisma.stage.findFirst).mockResolvedValue(stage as unknown as Awaited<
+    ReturnType<typeof prisma.stage.findFirst>
+  >);
+}
+
+describe("updateStageRubric service M2", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("mengganti criteria unlocked dalam transaksi tanpa mengubah order/passThreshold dan men-serialize passThreshold", async () => {
+    mockChallengeOwner();
+    mockStageLookup(makeRubricStage());
+
+    const updatedStage = makeRubricStage({
+      criteria: [
+        {
+          id: "criterion-9",
+          stageId: "stage-1",
+          name: "Kualitas Kode",
+          description: null,
+          weight: 50,
+          minScore: 3,
+          maxScore: 5,
+        },
+        {
+          id: "criterion-10",
+          stageId: "stage-1",
+          name: "Dokumentasi",
+          description: null,
+          weight: 50,
+          minScore: 2,
+          maxScore: 5,
+        },
+      ],
+    });
+    const tx = {
+      stage: {
+        findFirst: vi.fn().mockResolvedValue({ id: "stage-1", isRubricLocked: false }),
+        update: vi.fn().mockResolvedValue(updatedStage),
+      },
+      criterion: {
+        deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    vi.mocked(prisma.$transaction).mockImplementation(((
+      callback: (client: unknown) => unknown,
+    ) => callback(tx)) as typeof prisma.$transaction);
+
+    const result = await updateStageRubric(
+      recruiterUser,
+      "challenge-1",
+      "stage-1",
+      validRubricInput,
+    );
+
+    expect(prisma.challenge.findUnique).toHaveBeenCalledWith({
+      where: { id: "challenge-1" },
+    });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(tx.criterion.deleteMany).toHaveBeenCalledWith({ where: { stageId: "stage-1" } });
+    const updateArgs = tx.stage.update.mock.calls[0][0];
+    expect(updateArgs.where).toEqual({ id: "stage-1" });
+    expect(updateArgs.data).not.toHaveProperty("order");
+    expect(updateArgs.data).not.toHaveProperty("passThreshold");
+    expect(updateArgs.data.criteria.create).toHaveLength(2);
+    expect(updateArgs.data.criteria.create[0]).toMatchObject({
+      weight: 50,
+      minScore: 3,
+      maxScore: 5,
+    });
+
+    expect(result.stage.passThreshold).toBe(70);
+    expect(typeof result.stage.passThreshold).toBe("number");
+    expect(result.stage.order).toBe(1);
+    expect(result.stage.isRubricLocked).toBe(false);
+    expect(result.stage.criteria).toHaveLength(2);
+  });
+
+  it("menolak 409 RUBRIC_LOCKED tanpa menyentuh DB bila rubrik terkunci", async () => {
+    mockChallengeOwner();
+    mockStageLookup(makeRubricStage({ isRubricLocked: true }));
+
+    await expect(
+      updateStageRubric(recruiterUser, "challenge-1", "stage-1", validRubricInput),
+    ).rejects.toMatchObject({ status: 409, code: "RUBRIC_LOCKED" });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("menolak 404 bila tahap tidak ada atau bukan milik challenge", async () => {
+    mockChallengeOwner();
+    mockStageLookup(null);
+
+    await expect(
+      updateStageRubric(recruiterUser, "challenge-1", "stage-x", validRubricInput),
+    ).rejects.toMatchObject({ status: 404, code: "NOT_FOUND" });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("menolak 403 bila challenge milik recruiter lain dan 403 bila user bukan recruiter", async () => {
+    mockChallengeOwner("recruiter-lain");
+
+    await expect(
+      updateStageRubric(recruiterUser, "challenge-1", "stage-1", validRubricInput),
+    ).rejects.toMatchObject({ status: 403, code: "FORBIDDEN" });
+    expect(prisma.stage.findFirst).not.toHaveBeenCalled();
+
+    vi.clearAllMocks();
+
+    await expect(
+      updateStageRubric(candidateUser, "challenge-1", "stage-1", validRubricInput),
+    ).rejects.toMatchObject({ status: 403, code: "FORBIDDEN" });
+    expect(prisma.challenge.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("menolak 400 VALIDATION_ERROR bila total bobot bukan 100 secara defensif", async () => {
+    mockChallengeOwner();
+    mockStageLookup(makeRubricStage());
+
+    const invalidRubric: UpdateStageRubricInput = {
+      criteria: [{ name: "Kualitas Kode", description: undefined, weight: 90, minScore: 3 }],
+    };
+
+    await expect(
+      updateStageRubric(recruiterUser, "challenge-1", "stage-1", invalidRubric),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: "VALIDATION_ERROR",
+      details: [expect.objectContaining({ field: "criteria" })],
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });

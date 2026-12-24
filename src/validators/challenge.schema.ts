@@ -7,6 +7,7 @@ import type { ErrorDetail } from "@/lib/errors";
  */
 
 export const challengeIdSchema = z.uuid("Format ID tantangan tidak valid");
+export const stageIdSchema = z.uuid("Format ID tahap tidak valid");
 
 export const criterionInputSchema = z.object({
   name: z
@@ -87,8 +88,27 @@ export const createChallengeSchema = z
     });
   });
 
+export const updateStageRubricSchema = z
+  .object({
+    criteria: z
+      .array(criterionInputSchema, { error: "Daftar kriteria wajib berupa array" })
+      .min(1, "Minimal harus terdapat 1 kriteria penilaian"),
+  })
+  .superRefine((data, ctx) => {
+    const totalWeight = data.criteria.reduce((sum, item) => sum + item.weight, 0);
+
+    if (totalWeight !== 100) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["criteria"],
+        message: `Total bobot kriteria harus tepat 100% (saat ini ${totalWeight}%)`,
+      });
+    }
+  });
+
 export type CreateChallengeInput = z.infer<typeof createChallengeSchema>;
 export type CriterionInput = z.infer<typeof criterionInputSchema>;
+export type UpdateStageRubricInput = z.infer<typeof updateStageRubricSchema>;
 
 export function formatZodErrors(error: z.ZodError): ErrorDetail[] {
   return error.issues.map((issue) => ({

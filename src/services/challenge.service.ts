@@ -1,7 +1,10 @@
 import { assertChallengeOwner, type AuthUser } from "@/lib/auth";
 import { AppError, type ErrorDetail } from "@/lib/errors";
 import * as challengeRepo from "@/repositories/challenge.repo";
-import type { CreateChallengeInput } from "@/validators/challenge.schema";
+import type {
+  CreateChallengeInput,
+  UpdateStageRubricInput,
+} from "@/validators/challenge.schema";
 
 /**
  * Bagian 2 — Challenge Service
@@ -100,6 +103,46 @@ export async function listChallenges(user: AuthUser) {
         : null,
     };
   });
+}
+
+export async function updateStageRubric(
+  user: AuthUser,
+  challengeId: string,
+  stageId: string,
+  input: UpdateStageRubricInput,
+) {
+  if (user.role !== "RECRUITER") {
+    throw new AppError(403, "FORBIDDEN", "Hanya recruiter yang dapat memperbarui rubrik tahap");
+  }
+
+  await assertChallengeOwner(challengeId, user.id);
+
+  const stage = await challengeRepo.findStageForRubric(challengeId, stageId);
+  if (!stage) {
+    throw new AppError(404, "NOT_FOUND", "Tahap tidak ditemukan");
+  }
+
+  if (stage.isRubricLocked) {
+    throw new AppError(409, "RUBRIC_LOCKED", "Rubrik tahap sudah terkunci dan tidak dapat diubah");
+  }
+
+  const totalWeight = input.criteria.reduce((sum, item) => sum + item.weight, 0);
+  if (input.criteria.length === 0 || totalWeight !== 100) {
+    const message =
+      input.criteria.length === 0
+        ? "Minimal harus terdapat 1 kriteria penilaian"
+        : `Total bobot kriteria harus tepat 100% (saat ini ${totalWeight}%)`;
+
+    throw new AppError(400, "VALIDATION_ERROR", message, [{ field: "criteria", message }]);
+  }
+
+  const updatedStage = await challengeRepo.replaceStageCriteria(
+    challengeId,
+    stageId,
+    input.criteria,
+  );
+
+  return { stage: serializeRecruiterStages([updatedStage])[0] };
 }
 
 export async function getChallengeDetail(user: AuthUser, challengeId: string) {
