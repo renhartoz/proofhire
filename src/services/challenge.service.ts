@@ -1,5 +1,5 @@
 import { assertChallengeOwner, type AuthUser } from "@/lib/auth";
-import { AppError } from "@/lib/errors";
+import { AppError, type ErrorDetail } from "@/lib/errors";
 import * as challengeRepo from "@/repositories/challenge.repo";
 import type { CreateChallengeInput } from "@/validators/challenge.schema";
 
@@ -9,28 +9,51 @@ import type { CreateChallengeInput } from "@/validators/challenge.schema";
  * Tidak mengimpor Request/Response.
  */
 
-function validateCriteriaBusinessRules(criteria: CreateChallengeInput["criteria"]): void {
-  if (criteria.length === 0) {
-    throw new AppError(400, "VALIDATION_ERROR", "Minimal harus terdapat 1 kriteria penilaian", [
-      { field: "criteria", message: "Daftar kriteria tidak boleh kosong" },
-    ]);
+function validateStageCriteriaBusinessRules(stages: CreateChallengeInput["stages"]): void {
+  const details: ErrorDetail[] = [];
+
+  if (stages.length === 0) {
+    details.push({ field: "stages", message: "Daftar tahap tidak boleh kosong" });
   }
 
-  const totalWeight = criteria.reduce((sum, item) => sum + item.weight, 0);
+  stages.forEach((stage, index) => {
+    if (stage.criteria.length === 0) {
+      details.push({
+        field: `stages.${index}.criteria`,
+        message: `Minimal harus terdapat 1 kriteria penilaian pada tahap ${stage.name}`,
+      });
+      return;
+    }
 
-  if (totalWeight !== 100) {
+    const totalWeight = stage.criteria.reduce((sum, item) => sum + item.weight, 0);
+
+    if (totalWeight !== 100) {
+      details.push({
+        field: `stages.${index}.criteria`,
+        message: `Total bobot kriteria tahap ${stage.name} harus tepat 100% (saat ini ${totalWeight}%)`,
+      });
+    }
+  });
+
+  if (details.length > 0) {
     throw new AppError(
       400,
       "VALIDATION_ERROR",
-      `Total bobot rubrik wajib tepat 100% (saat ini ${totalWeight}%)`,
-      [
-        {
-          field: "criteria",
-          message: `Total bobot seluruh kriteria harus tepat 100% (saat ini ${totalWeight}%)`,
-        },
-      ],
+      details[0].message,
+      details,
     );
   }
+}
+
+/**
+ * Serialisasi tahap untuk response recruiter: Decimal passThreshold -> number.
+ * criteria dan isRubricLocked tetap ikut terserialisasi.
+ */
+function serializeRecruiterStages<T extends { passThreshold: unknown }>(stages: T[]) {
+  return stages.map((stage) => ({
+    ...stage,
+    passThreshold: Number(stage.passThreshold),
+  }));
 }
 
 export async function createChallenge(user: AuthUser, input: CreateChallengeInput) {
@@ -38,17 +61,23 @@ export async function createChallenge(user: AuthUser, input: CreateChallengeInpu
     throw new AppError(403, "FORBIDDEN", "Hanya recruiter yang dapat membuat tantangan");
   }
 
-  validateCriteriaBusinessRules(input.criteria);
+  validateStageCriteriaBusinessRules(input.stages);
 
-  return challengeRepo.createChallengeWithStageAndCriteria(user.id, input);
+  const challenge = await challengeRepo.createChallengeWithStageAndCriteria(user.id, input);
+
+  return {
+    ...challenge,
+    stages: serializeRecruiterStages(challenge.stages),
+  };
 }
 
 export async function listChallenges(user: AuthUser) {
   if (user.role === "RECRUITER") {
     const challenges = await challengeRepo.findChallengesByRecruiter(user.id);
 
-    return challenges.map(({ _count, ...challenge }) => ({
+    return challenges.map(({ _count, stages, ...challenge }) => ({
       ...challenge,
+      stages: serializeRecruiterStages(stages),
       applicationCount: _count.applications,
     }));
   }
@@ -84,6 +113,7 @@ export async function getChallengeDetail(user: AuthUser, challengeId: string) {
 
     return {
       ...challenge,
+      stages: serializeRecruiterStages(challenge.stages),
       applications: challenge.applications.map((application) => ({
         ...application,
         submissions: application.submissions.map((submission) => ({

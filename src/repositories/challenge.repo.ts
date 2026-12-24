@@ -19,19 +19,21 @@ export async function createChallengeWithStageAndCriteria(
         position: input.position,
         description: input.description,
         stages: {
-          create: {
-            name: input.stage.name,
-            instructions: input.stage.instructions,
-            order: 1,
+          create: input.stages.map((stage, index) => ({
+            name: stage.name,
+            instructions: stage.instructions,
+            order: index + 1,
+            passThreshold: stage.passThreshold,
             criteria: {
-              create: input.criteria.map((criterion) => ({
+              create: stage.criteria.map((criterion) => ({
                 name: criterion.name,
                 description: criterion.description ?? null,
                 weight: criterion.weight,
+                minScore: criterion.minScore,
                 maxScore: 5,
               })),
             },
-          },
+          })),
         },
       },
       include: {
