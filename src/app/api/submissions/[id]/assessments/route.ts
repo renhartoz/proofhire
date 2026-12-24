@@ -16,7 +16,7 @@ interface RouteContext {
 }
 
 /**
- * API #9 — Nilai karya (Bagian 4)
+ * API #6 — Nilai karya & evaluasi tahap (Bagian 3)
  * POST /api/submissions/[id]/assessments — RECRUITER
  */
 export async function POST(request: Request, context: RouteContext) {
@@ -31,14 +31,23 @@ export async function POST(request: Request, context: RouteContext) {
         field: issue.path.join(".") || "id",
         message: issue.message,
       }));
-      throw new AppError(400, "VALIDATION_ERROR", "Parameter ID kiriman tidak valid", details);
+      throw new AppError(
+        400,
+        "VALIDATION_ERROR",
+        "Parameter ID kiriman tidak valid",
+        details,
+      );
     }
 
     let rawBody: unknown;
     try {
       rawBody = await request.json();
     } catch {
-      throw new AppError(400, "VALIDATION_ERROR", "Format JSON request body tidak valid");
+      throw new AppError(
+        400,
+        "VALIDATION_ERROR",
+        "Format JSON request body tidak valid",
+      );
     }
 
     const parsedBody = createAssessmentSchema.safeParse(rawBody);
@@ -47,7 +56,12 @@ export async function POST(request: Request, context: RouteContext) {
         field: issue.path.join(".") || "body",
         message: issue.message,
       }));
-      throw new AppError(400, "VALIDATION_ERROR", "Data penilaian tidak valid", details);
+      throw new AppError(
+        400,
+        "VALIDATION_ERROR",
+        "Data penilaian tidak valid",
+        details,
+      );
     }
 
     const result = await submitSubmissionAssessment(
