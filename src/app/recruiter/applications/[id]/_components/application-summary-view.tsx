@@ -63,9 +63,7 @@ function formatTimestampWib(iso: string): string {
 }
 
 function formatScore(value: number): string {
-  return value.toFixed(1).endsWith(".0")
-    ? value.toFixed(1)
-    : value.toFixed(2);
+  return value.toFixed(2);
 }
 
 function getSafeRepositoryHref(rawUrl: string): string | null {
