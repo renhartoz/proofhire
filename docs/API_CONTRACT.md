@@ -54,7 +54,221 @@ Kerangka dokumentasi kontrak API. Envelope respons seragam:
 | 9 | `GET /api/submissions/[id]/ai-summary` | RECRUITER | Ambil cache `AiSummary` atau `data: null` |
 | 10 | `POST /api/submissions/[id]/ai-summary` | RECRUITER | Buat/buat ulang ringkasan AI dengan timeout/retry/fallback |
 
+> **Status implementasi:** Fitur 1 M2 (baris 1–2 di atas + `PATCH /api/challenges/[id]/stages/[stageId]/rubric`) dan Fitur 2 M2 (baris 3–5) sudah diimplementasikan. Fitur 3–4 masih berupa kontrak sinkronisasi sampai fiturnya masing-masing diimplementasikan.
+
+## Milestone 2 — Fitur 1 (Terimplementasi): Tantangan Multi-Stage & Kunci Rubrik
+
+Koleksi Postman pendamping: `docs/postman_collection.json` (folder `2. Fitur 1 — Challenges (Recruiter)` dan `4. Fitur 1 — Challenges (Candidate)`).
+
+Semua endpoint memakai envelop standar `{ success, message, data }` / `{ success: false, error }` dan autentikasi cookie `HttpOnly` `proofhire_token` (fallback `Authorization: Bearer <token>` didukung guard). Respons error tidak pernah memuat stack trace.
+
+### 1. `POST /api/challenges` — Buat tantangan multi-stage
+
+- **Akses:** `RECRUITER` (kandidat → `403 FORBIDDEN`; belum login → `401 UNAUTHORIZED`).
+- **Validasi body (Zod + service):**
+  - `title`: string 3–150; `position`: string 2–100; `description`: string 10–5000 (di-trim).
+  - `stages`: array minimal 1 tahap.
+  - Per tahap: `name` 2–100; `instructions` 10–5000; `passThreshold` number 0–100; `criteria` array minimal 1.
+  - Per kriteria: `name` 2–100; `description` opsional ≤ 500; `weight` integer 1–100; `minScore` integer 1–5.
+  - **Total `weight` setiap tahap wajib tepat 100** (bukan 99/101). `maxScore` selalu disimpan `5`.
+- **Perilaku:** `order` tahap diberikan server `1..N` sesuai urutan array; challenge + stages + criteria disimpan dalam **satu transaksi atomik** (jika satu tahap gagal validasi, tidak ada data parsial).
+
+**Request contoh:**
+
+```json
+{
+  "title": "Full-Stack Engineer Challenge",
+  "position": "Full-Stack Engineer",
+  "description": "Tantangan multi-stage untuk seleksi engineer full-stack.",
+  "stages": [
+    {
+      "name": "Penyaringan",
+      "instructions": "Kerjakan studi kasus singkat dan unggah tautan repositori beserta ringkasan.",
+      "passThreshold": 70,
+      "criteria": [
+        { "name": "Kualitas Kode", "description": "Kebersihan kode.", "weight": 40, "minScore": 3 },
+        { "name": "Dokumentasi", "description": "Kejelasan README.", "weight": 30, "minScore": 2 },
+        { "name": "Fungsionalitas", "weight": 30, "minScore": 3 }
+      ]
+    },
+    {
+      "name": "Teknis",
+      "instructions": "Bangun endpoint REST sesuai spesifikasi dan sertakan pengujian kasus batas.",
+      "passThreshold": 75,
+      "criteria": [
+        { "name": "Arsitektur API", "weight": 50, "minScore": 3 },
+        { "name": "Pengujian & Edge Case", "weight": 50, "minScore": 3 }
+      ]
+    }
+  ]
+}
+```
+
+**Respons sukses — `201` (`message: "Tantangan berhasil dibuat"`):**
+
+```json
+{
+  "success": true,
+  "message": "Tantangan berhasil dibuat",
+  "data": {
+    "challenge": {
+      "id": "uuid-challenge",
+      "recruiterId": "uuid-recruiter",
+      "title": "Full-Stack Engineer Challenge",
+      "position": "Full-Stack Engineer",
+      "description": "Tantangan multi-stage untuk seleksi engineer full-stack.",
+      "createdAt": "2026-12-24T00:00:00.000Z",
+      "updatedAt": "2026-12-24T00:00:00.000Z",
+      "recruiter": { "id": "uuid-recruiter", "name": "Recruiter Demo", "email": "recruiter@proofhire.test" },
+      "stages": [
+        {
+          "id": "uuid-stage-1",
+          "challengeId": "uuid-challenge",
+          "name": "Penyaringan",
+          "instructions": "Kerjakan studi kasus singkat dan unggah tautan repositori beserta ringkasan.",
+          "order": 1,
+          "passThreshold": 70,
+          "isRubricLocked": false,
+          "createdAt": "2026-12-24T00:00:00.000Z",
+          "criteria": [
+            {
+              "id": "uuid-criterion-1",
+              "stageId": "uuid-stage-1",
+              "name": "Kualitas Kode",
+              "description": "Kebersihan kode.",
+              "weight": 40,
+              "minScore": 3,
+              "maxScore": 5
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
+```
+
+`passThreshold` diserialisasi sebagai **number** (mis. `70`, bukan string Decimal `"70"`), `isRubricLocked` boolean, `minScore` integer 1–5.
+
+**Status error:**
+
+| HTTP | Kode | Penyebab |
+| :--- | :--- | :--- |
+| 400 | `VALIDATION_ERROR` | JSON tidak valid, field wajib/rentang salah, `stages` kosong, `criteria` kosong, atau total bobot salah satu tahap ≠ 100 (`details[]` memuat `field` seperti `stages.1.criteria`) |
+| 401 | `UNAUTHORIZED` | Tidak ada sesi/token valid |
+| 403 | `FORBIDDEN` | Role bukan `RECRUITER` |
+| 500 | `INTERNAL_ERROR` | Gangguan tak terduga (tanpa detail internal) |
+
+### 2. `GET /api/challenges` dan `GET /api/challenges/[id]` — Daftar & detail dengan visibilitas per role
+
+- **Akses:** terautentikasi (`RECRUITER` atau `CANDIDATE`). `GET /api/challenges/[id]` memvalidasi `id` sebagai UUID (`400 VALIDATION_ERROR` bila format salah).
+- **Recruiter — `GET /api/challenges` (`200`, `data.challenges[]`):** hanya tantangan miliknya, terurut `createdAt DESC`. Setiap item memuat field challenge, `stages[]` (dengan `passThreshold` number, `isRubricLocked`, `criteria[]` lengkap berisi `weight`/`minScore`/`maxScore`), dan `applicationCount`.
+- **Recruiter — `GET /api/challenges/[id]` (`200`, `data.challenge`):** detail miliknya dengan `stages[]` + `criteria[]` lengkap, `recruiter`, `applications[]` (kandidat, submissions, dan `assessment` bila ada dengan `totalScore` number). Tantangan milik recruiter lain → `403 FORBIDDEN`; tidak ada → `404 NOT_FOUND`.
+- **Kandidat — `GET /api/challenges` (`200`, `data.challenges[]`):** semua tantangan terurut `createdAt DESC`, setiap item berisi `id`, `title`, `position`, `description`, `createdAt`, `updatedAt`, `recruiter: { id, name }`, `stages[]: { id, name, instructions, order }`, dan `myApplication: { id, status, createdAt, updatedAt } | null` (lamaran miliknya sendiri). **Tidak boleh memuat** `criteria`, `passThreshold`, `minScore`, `isRubricLocked`, `scores`, atau data lamaran/kiriman kandidat lain.
+- **Kandidat — `GET /api/challenges/[id]` (`200`, `data.challenge`):** field challenge + `recruiter: { id, name }` + `stages[]: { id, name, instructions, order }` + `myApplication` (dengan `submissions[]` miliknya: `id`, `stageId`, `repositoryUrl`, `summary`, `submittedAt`) atau `null`. Tidak ada `criteria`, `passThreshold`, `minScore`, `isRubricLocked`, maupun `assessment`/`scores`/`totalScore`. Tidak ada → `404 NOT_FOUND`.
+
+Contoh bentuk item kandidat (list):
+
+```json
+{
+  "success": true,
+  "message": "Daftar tantangan berhasil diambil",
+  "data": {
+    "challenges": [
+      {
+        "id": "uuid-challenge",
+        "title": "Full-Stack Engineer Challenge",
+        "position": "Full-Stack Engineer",
+        "description": "Tantangan multi-stage untuk seleksi engineer full-stack.",
+        "createdAt": "2026-12-24T00:00:00.000Z",
+        "updatedAt": "2026-12-24T00:00:00.000Z",
+        "recruiter": { "id": "uuid-recruiter", "name": "Recruiter Demo" },
+        "stages": [{ "id": "uuid-stage-1", "name": "Penyaringan", "instructions": "...", "order": 1 }],
+        "myApplication": null
+      }
+    ]
+  }
+}
+```
+
+### 3. `PATCH /api/challenges/[id]/stages/[stageId]/rubric` — Ganti rubrik tahap (sadar kunci)
+
+- **Akses:** `RECRUITER` pemilik challenge. `id` dan `stageId` wajib UUID (`400 VALIDATION_ERROR` bila tidak).
+- **Request body:** `{ "criteria": [ { "name": "...", "description": "...", "weight": 50, "minScore": 3 }, ... ] }` — aturan field sama dengan create; `criteria` minimal 1 dan **total `weight` wajib tepat 100**.
+- **Perilaku:**
+  - Jika `stage.isRubricLocked === true` → **`409 RUBRIC_LOCKED`** (`"Rubrik tahap sudah terkunci dan tidak dapat diubah"`) tanpa perubahan data di DB. Pemeriksaan kunci juga diulang di dalam transaksi sebelum mengganti criteria.
+  - Jika belum terkunci, seluruh criteria tahap diganti dalam satu transaksi. Endpoint **tidak pernah mengubah** `order`, `name`, `instructions`, maupun `passThreshold` tahap.
+  - Tahap yang tidak ada atau bukan milik challenge pada path → `404 NOT_FOUND`; challenge yang tidak ada → `404 NOT_FOUND`; milik recruiter lain → `403 FORBIDDEN`.
+
+**Request contoh (stage unlocked):**
+
+```json
+{
+  "criteria": [
+    { "name": "Kualitas Kode", "description": "Kebersihan kode.", "weight": 50, "minScore": 3 },
+    { "name": "Dokumentasi", "description": "Kejelasan README.", "weight": 25, "minScore": 2 },
+    { "name": "Fungsionalitas", "weight": 25, "minScore": 3 }
+  ]
+}
+```
+
+**Respons sukses — `200` (`message: "Rubrik tahap berhasil diperbarui"`):**
+
+```json
+{
+  "success": true,
+  "message": "Rubrik tahap berhasil diperbarui",
+  "data": {
+    "stage": {
+      "id": "uuid-stage-1",
+      "challengeId": "uuid-challenge",
+      "name": "Penyaringan",
+      "instructions": "...",
+      "order": 1,
+      "passThreshold": 70,
+      "isRubricLocked": false,
+      "createdAt": "2026-12-24T00:00:00.000Z",
+      "criteria": [
+        {
+          "id": "uuid-criterion-baru",
+          "stageId": "uuid-stage-1",
+          "name": "Kualitas Kode",
+          "description": "Kebersihan kode.",
+          "weight": 50,
+          "minScore": 3,
+          "maxScore": 5
+        }
+      ]
+    }
+  }
+}
+```
+
+**Respons gagal — `409`:**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "RUBRIC_LOCKED",
+    "message": "Rubrik tahap sudah terkunci dan tidak dapat diubah"
+  }
+}
+```
+
+| HTTP | Kode | Penyebab |
+| :--- | :--- | :--- |
+| 400 | `VALIDATION_ERROR` | UUID tidak valid, JSON/body tidak valid, `criteria` kosong, field kriteria salah, atau total bobot ≠ 100 |
+| 401 | `UNAUTHORIZED` | Tidak ada sesi/token valid |
+| 403 | `FORBIDDEN` | Role bukan `RECRUITER` atau challenge milik recruiter lain |
+| 404 | `NOT_FOUND` | Challenge atau stage tidak ditemukan (termasuk stage yang bukan bagian dari challenge pada path) |
+| 409 | `RUBRIC_LOCKED` | Tahap sudah terkunci (`isRubricLocked = true`); kriteria tidak berubah |
+
+> **Catatan prasyarat pengujian kunci:** Fitur 1 tidak menyediakan endpoint untuk mengunci tahap; `isRubricLocked` di-set `true` oleh alur penilaian pertama (Fitur 3) atau langsung di DB untuk pengujian (`UPDATE stages SET is_rubric_locked = true WHERE id = '<stageId>';`).
+
 ## Spesifikasi Detail Fungsi Kandidat (Milestone 2 — Fitur 2)
+
+Koleksi Postman pendamping: `docs/postman/candidate-progress.postman_collection.json`.
 
 ### M2 #3 — Lamar Tantangan
 - **Method & Path:** `POST /api/challenges/[id]/apply`

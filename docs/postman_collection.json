@@ -1,0 +1,557 @@
+{
+  "info": {
+    "_postman_id": "9c1f7b2e-4a5d-4e8b-9f30-1234567890ab",
+    "name": "ProofHire — M2 Fitur 1: Multi-Stage Challenges & Rubric Lock",
+    "description": "Koleksi Postman (v2.1) untuk Fitur 1 Milestone 2 ProofHire: tantangan multi-stage, visibilitas daftar/detail menurut role, dan kunci rubrik.\n\nCara pakai:\n1. Jalankan dev server (`npm run dev`) dan seed database demo (`npm run db:seed`).\n2. Pastikan variabel `baseUrl` sesuai (default `http://localhost:3000`).\n3. Jalankan koleksi berurutan (Collection Runner) agar cookie sesi HttpOnly tersimpan otomatis dan variabel `challengeId`, `stage1Id`, `stage2Id`, `stage3Id` terisi.\n4. Prasyarat request `PATCH rubric — stage terkunci (409)`: set `is_rubric_locked = true` pada stage target (`<stage2Id>`) di database sebelum request ini dijalankan, misalnya:\n   `UPDATE stages SET is_rubric_locked = true WHERE id = '<stage2Id>';`\n   atau lewat penilaian pertama pada fitur penilaian. Tanpa prasyarat itu endpoint akan mengembalikan 200 dan mengganti rubrik.\n\nAkun yang dipakai hanya akun demo fiktif dari seed publik (`prisma/seed.ts`). Tidak ada token/secret nyata yang disimpan di koleksi ini.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "recruiterEmail",
+      "value": "recruiter@proofhire.test",
+      "type": "string"
+    },
+    {
+      "key": "recruiterPassword",
+      "value": "Recruiter123!",
+      "type": "string"
+    },
+    {
+      "key": "candidateEmail",
+      "value": "candidate@proofhire.test",
+      "type": "string"
+    },
+    {
+      "key": "candidatePassword",
+      "value": "Candidate123!",
+      "type": "string"
+    },
+    {
+      "key": "challengeId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "stage1Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "stage2Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "stage3Id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth — Recruiter",
+      "item": [
+        {
+          "name": "Login recruiter (akun demo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"envelope sukses dan role RECRUITER\", () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.user.role).to.eql(\"RECRUITER\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{recruiterEmail}}\",\n  \"password\": \"{{recruiterPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Login memakai akun demo publik recruiter@proofhire.test. Respons menyetel cookie HttpOnly `proofhire_token`; Postman menyimpan cookie otomatis untuk request berikutnya."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Fitur 1 — Challenges (Recruiter)",
+      "item": [
+        {
+          "name": "Create multi-stage challenge (3 tahap)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "const challenge = body.data.challenge;",
+                  "pm.test(\"envelope sukses\", () => pm.expect(body.success).to.eql(true));",
+                  "pm.test(\"3 tahap berurutan 1..3\", () => {",
+                  "  pm.expect(challenge.stages).to.be.an(\"array\").with.lengthOf(3);",
+                  "  pm.expect(challenge.stages.map((s) => s.order)).to.eql([1, 2, 3]);",
+                  "});",
+                  "pm.test(\"passThreshold number, isRubricLocked boolean, minScore integer 1..5\", () => {",
+                  "  challenge.stages.forEach((stage) => {",
+                  "    pm.expect(stage.passThreshold).to.be.a(\"number\");",
+                  "    pm.expect(stage.isRubricLocked).to.be.a(\"boolean\");",
+                  "    pm.expect(stage.criteria).to.be.an(\"array\").that.is.not.empty;",
+                  "    stage.criteria.forEach((criterion) => {",
+                  "      pm.expect(Number.isInteger(criterion.minScore)).to.eql(true);",
+                  "      pm.expect(criterion.minScore).to.be.within(1, 5);",
+                  "    });",
+                  "  });",
+                  "});",
+                  "pm.test(\"total bobot tiap tahap tepat 100\", () => {",
+                  "  challenge.stages.forEach((stage) => {",
+                  "    const total = stage.criteria.reduce((sum, c) => sum + c.weight, 0);",
+                  "    pm.expect(total).to.eql(100);",
+                  "  });",
+                  "});",
+                  "pm.collectionVariables.set(\"challengeId\", challenge.id);",
+                  "pm.collectionVariables.set(\"stage1Id\", challenge.stages[0].id);",
+                  "pm.collectionVariables.set(\"stage2Id\", challenge.stages[1].id);",
+                  "pm.collectionVariables.set(\"stage3Id\", challenge.stages[2].id);",
+                  "pm.collectionVariables.set(\"lockedStageCriteriaBefore\", JSON.stringify(challenge.stages[1].criteria.map((c) => ({ name: c.name, weight: c.weight, minScore: c.minScore }))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Full-Stack Engineer Challenge (Postman Demo)\",\n  \"position\": \"Full-Stack Engineer\",\n  \"description\": \"Tantangan demo multi-stage untuk memverifikasi Fitur 1 M2: tahapan berurutan, ambang lulus, rubrik berbobot, dan nilai minimum dimensi.\",\n  \"stages\": [\n    {\n      \"name\": \"Penyaringan\",\n      \"instructions\": \"Kerjakan studi kasus singkat dan unggah tautan repositori beserta ringkasan pendekatan Anda.\",\n      \"passThreshold\": 70,\n      \"criteria\": [\n        {\n          \"name\": \"Kualitas Kode\",\n          \"description\": \"Kebersihan, keterbacaan, dan konsistensi kode.\",\n          \"weight\": 40,\n          \"minScore\": 3\n        },\n        {\n          \"name\": \"Dokumentasi\",\n          \"description\": \"Kejelasan README dan catatan keputusan teknis.\",\n          \"weight\": 30,\n          \"minScore\": 2\n        },\n        {\n          \"name\": \"Fungsionalitas\",\n          \"description\": \"Kesesuaian hasil dengan kebutuhan studi kasus.\",\n          \"weight\": 30,\n          \"minScore\": 3\n        }\n      ]\n    },\n    {\n      \"name\": \"Teknis\",\n      \"instructions\": \"Bangun endpoint REST sesuai spesifikasi dan sertakan pengujian untuk kasus batas utama.\",\n      \"passThreshold\": 75,\n      \"criteria\": [\n        {\n          \"name\": \"Arsitektur API\",\n          \"description\": \"Pemisahan lapisan dan konsistensi kontrak API.\",\n          \"weight\": 50,\n          \"minScore\": 3\n        },\n        {\n          \"name\": \"Pengujian & Edge Case\",\n          \"description\": \"Cakupan pengujian dan penanganan kasus batas.\",\n          \"weight\": 50,\n          \"minScore\": 3\n        }\n      ]\n    },\n    {\n      \"name\": \"Final\",\n      \"instructions\": \"Presentasikan desain sistem end-to-end dan jelaskan trade-off utama yang Anda ambil.\",\n      \"passThreshold\": 80,\n      \"criteria\": [\n        {\n          \"name\": \"Desain Sistem\",\n          \"description\": \"Kedalaman analisis arsitektur dan skalabilitas.\",\n          \"weight\": 60,\n          \"minScore\": 4\n        },\n        {\n          \"name\": \"Presentasi & Kejelasan\",\n          \"description\": \"Kejelasan komunikasi keputusan teknis.\",\n          \"weight\": 40,\n          \"minScore\": 3\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/challenges",
+            "description": "Membuat tantangan 3 tahap valid (total bobot tiap tahap 100%, passThreshold 0–100, minScore 1–5). Server memberi `order` 1..3 sesuai urutan array dan menyimpan challenge + stages + criteria dalam satu transaksi. ID tahap disimpan ke variabel koleksi untuk request berikutnya."
+          },
+          "response": []
+        },
+        {
+          "name": "Create challenge — total bobot ≠ 100% (expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"VALIDATION_ERROR\", () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.error.code).to.eql(\"VALIDATION_ERROR\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Challenge Bobot Tidak Valid (Postman Demo)\",\n  \"position\": \"Backend Engineer\",\n  \"description\": \"Contoh request tidak valid: total bobot tahap kedua hanya 90%, harus ditolak 400 tanpa data parsial.\",\n  \"stages\": [\n    {\n      \"name\": \"Penyaringan\",\n      \"instructions\": \"Instruksi tahap pertama yang valid untuk pengujian validasi.\",\n      \"passThreshold\": 70,\n      \"criteria\": [\n        {\n          \"name\": \"Kualitas Kode\",\n          \"weight\": 50,\n          \"minScore\": 3\n        },\n        {\n          \"name\": \"Dokumentasi\",\n          \"weight\": 50,\n          \"minScore\": 2\n        }\n      ]\n    },\n    {\n      \"name\": \"Teknis\",\n      \"instructions\": \"Instruksi tahap kedua dengan total bobot yang sengaja salah.\",\n      \"passThreshold\": 75,\n      \"criteria\": [\n        {\n          \"name\": \"Arsitektur API\",\n          \"weight\": 50,\n          \"minScore\": 3\n        },\n        {\n          \"name\": \"Pengujian\",\n          \"weight\": 40,\n          \"minScore\": 3\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/challenges",
+            "description": "Contoh validasi: tahap kedua total bobot 90%. Harus ditolak 400 VALIDATION_ERROR dan tidak meninggalkan challenge/stage/criteria parsial (transaksi atomik)."
+          },
+          "response": []
+        },
+        {
+          "name": "List challenges (recruiter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"daftar memuat challenge yang baru dibuat\", () => {",
+                  "  const id = pm.collectionVariables.get(\"challengeId\");",
+                  "  pm.expect(id).to.be.a('string').and.not.empty;",
+                  "  const ids = body.data.challenges.map((item) => item.id);",
+                  "  pm.expect(ids).to.include(id);",
+                  "});",
+                  "pm.test(\"recruiter melihat stages lengkap dengan criteria, passThreshold number, isRubricLocked\", () => {",
+                  "  const id = pm.collectionVariables.get(\"challengeId\");",
+                  "  const item = body.data.challenges.find((c) => c.id === id);",
+                  "  pm.expect(item.stages).to.be.an(\"array\").that.is.not.empty;",
+                  "  item.stages.forEach((stage) => {",
+                  "    pm.expect(stage.passThreshold).to.be.a(\"number\");",
+                  "    pm.expect(stage.isRubricLocked).to.be.a(\"boolean\");",
+                  "    pm.expect(stage.criteria).to.be.an(\"array\").that.is.not.empty;",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/challenges",
+            "description": "Recruiter hanya melihat tantangan miliknya, lengkap dengan `stages`, `criteria`, `passThreshold` (number), `isRubricLocked`, `minScore`, dan `applicationCount`."
+          },
+          "response": []
+        },
+        {
+          "name": "Detail challenge (recruiter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const challenge = pm.response.json().data.challenge;",
+                  "pm.test(\"detail recruiter memuat rubrik dan flag kunci\", () => {",
+                  "  pm.expect(challenge.stages).to.be.an('array').with.lengthOf(3);",
+                  "  challenge.stages.forEach((stage) => {",
+                  "    pm.expect(stage.passThreshold).to.be.a(\"number\");",
+                  "    pm.expect(stage.isRubricLocked).to.be.a(\"boolean\");",
+                  "    pm.expect(stage.criteria).to.be.an(\"array\").that.is.not.empty;",
+                  "    stage.criteria.forEach((criterion) => {",
+                  "      pm.expect(criterion).to.have.property('weight');",
+                  "      pm.expect(criterion).to.have.property('minScore');",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/challenges/{{challengeId}}",
+            "description": "Recruiter pemilik melihat detail lengkap: `stages[].criteria[]`, `passThreshold`, `isRubricLocked`, `minScore`, serta daftar `applications` beserta submissions/assessment. Bukan pemilik → 403, tidak ada → 404."
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH rubric — stage unlocked (expect 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const stage = pm.response.json().data.stage;",
+                  "pm.test(\"kriteria diganti dan total bobot 100\", () => {",
+                  "  pm.expect(stage.criteria).to.be.an('array').with.lengthOf(3);",
+                  "  const total = stage.criteria.reduce((sum, c) => sum + c.weight, 0);",
+                  "  pm.expect(total).to.eql(100);",
+                  "});",
+                  "pm.test(\"order tahap tidak berubah\", () => {",
+                  "  pm.expect(stage.order).to.eql(1);",
+                  "  pm.expect(stage.name).to.eql('Penyaringan');",
+                  "});",
+                  "pm.test(\"passThreshold tetap number dan minScore integer\", () => {",
+                  "  pm.expect(stage.passThreshold).to.be.a(\"number\");",
+                  "  stage.criteria.forEach((c) => {",
+                  "    pm.expect(Number.isInteger(c.minScore)).to.eql(true);",
+                  "    pm.expect(c.minScore).to.be.within(1, 5);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"criteria\": [\n    {\n      \"name\": \"Kualitas Kode\",\n      \"description\": \"Kebersihan dan keterbacaan kode.\",\n      \"weight\": 50,\n      \"minScore\": 3\n    },\n    {\n      \"name\": \"Dokumentasi\",\n      \"description\": \"Kejelasan dokumentasi teknis.\",\n      \"weight\": 25,\n      \"minScore\": 2\n    },\n    {\n      \"name\": \"Fungsionalitas\",\n      \"description\": \"Kesesuaian hasil dengan kebutuhan.\",\n      \"weight\": 25,\n      \"minScore\": 3\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/challenges/{{challengeId}}/stages/{{stage1Id}}/rubric",
+            "description": "Mengganti seluruh criteria tahap 1 selama `isRubricLocked = false`. Body wajib berisi `criteria[]` dengan total bobot tepat 100%. Endpoint tidak pernah mengubah `order`, `name`, `instructions`, atau `passThreshold` tahap."
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH rubric — stage locked (expect 409 RUBRIC_LOCKED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"kode error RUBRIC_LOCKED\", () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.error.code).to.eql(\"RUBRIC_LOCKED\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"criteria\": [\n    {\n      \"name\": \"Arsitektur API\",\n      \"description\": \"Pemisahan lapisan dan kontrak API.\",\n      \"weight\": 60,\n      \"minScore\": 3\n    },\n    {\n      \"name\": \"Pengujian & Edge Case\",\n      \"description\": \"Cakupan pengujian kasus batas.\",\n      \"weight\": 40,\n      \"minScore\": 3\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/challenges/{{challengeId}}/stages/{{stage2Id}}/rubric",
+            "description": "PRASYARAT: stage target (`{{stage2Id}}`, tahap \"Teknis\") harus sudah `isRubricLocked = true` di database (mis. `UPDATE stages SET is_rubric_locked = true WHERE id = '<stage2Id>';` atau setelah penilaian pertama). Body tetap valid (total bobot 100%) agar lolos validasi Zod dan mencapai pemeriksaan kunci. Respons yang diharapkan: 409 `RUBRIC_LOCKED` tanpa perubahan criteria di DB."
+          },
+          "response": []
+        },
+        {
+          "name": "Detail recruiter — verifikasi rubrik terkunci tidak berubah",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const challenge = pm.response.json().data.challenge;",
+                  "pm.test(\"criteria tahap terkunci identik dengan sebelum PATCH ditolak\", () => {",
+                  "  const stage2 = challenge.stages.find((s) => s.order === 2);",
+                  "  pm.expect(stage2).to.exist;",
+                  "  pm.expect(stage2.isRubricLocked).to.eql(true);",
+                  "  const current = JSON.stringify(stage2.criteria.map((c) => ({ name: c.name, weight: c.weight, minScore: c.minScore })));",
+                  "  pm.expect(current).to.eql(pm.collectionVariables.get(\"lockedStageCriteriaBefore\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/challenges/{{challengeId}}",
+            "description": "Memastikan PATCH yang ditolak 409 tidak mengubah criteria tahap terkunci. Jalankan setelah request PATCH stage locked."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Auth — Candidate",
+      "item": [
+        {
+          "name": "Logout (ganti akun)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"envelope sukses\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/logout",
+            "description": "Menghapus cookie sesi recruiter agar pengujian berpindah akun ke kandidat berjalan bersih."
+          },
+          "response": []
+        },
+        {
+          "name": "Login candidate (akun demo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"envelope sukses dan role CANDIDATE\", () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.user.role).to.eql(\"CANDIDATE\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{candidateEmail}}\",\n  \"password\": \"{{candidatePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Login memakai akun demo publik candidate@proofhire.test. Cookie sesi kandidat menggantikan cookie recruiter."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Fitur 1 — Challenges (Candidate)",
+      "item": [
+        {
+          "name": "List challenges (candidate) — tanpa rubrik/ambang/skor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const raw = pm.response.text();",
+                  "pm.test(\"kandidat menerima daftar challenges\", () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.challenges).to.be.an('array');",
+                  "});",
+                  "[\"criteria\", \"passThreshold\", \"minScore\", \"isRubricLocked\", \"scores\"].forEach((key) => {",
+                  "  pm.test(`tidak memuat field ${key}`, () => {",
+                  "    pm.expect(raw).to.not.include(`\"${key}\"`);",
+                  "  });",
+                  "});",
+                  "pm.test(\"setiap tahap hanya memuat field aman\", () => {",
+                  "  body.data.challenges.forEach((challenge) => {",
+                  "    (challenge.stages || []).forEach((stage) => {",
+                  "      [\"criteria\", \"passThreshold\", \"minScore\", \"isRubricLocked\"].forEach((key) => {",
+                  "        pm.expect(stage).to.not.have.property(key);",
+                  "      });",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/challenges",
+            "description": "Kandidat melihat semua tantangan dengan `myApplication` miliknya saja. Respons tidak boleh memuat `criteria`, `passThreshold`, `minScore`, `isRubricLocked`, maupun skor/assessment (termasuk pada payload nested)."
+          },
+          "response": []
+        },
+        {
+          "name": "Detail challenge (candidate) — tanpa rubrik/ambang/skor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const challenge = body.data.challenge;",
+                  "const raw = pm.response.text();",
+                  "pm.test(\"detail kandidat memuat stages dan myApplication\", () => {",
+                  "  pm.expect(challenge.stages).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(challenge).to.have.property('myApplication');",
+                  "});",
+                  "[\"criteria\", \"passThreshold\", \"minScore\", \"isRubricLocked\", \"scores\"].forEach((key) => {",
+                  "  pm.test(`tidak memuat field ${key}`, () => {",
+                  "    pm.expect(raw).to.not.include(`\"${key}\"`);",
+                  "  });",
+                  "});",
+                  "pm.test(\"tahap kandidat tidak memuat field rahasia\", () => {",
+                  "  challenge.stages.forEach((stage) => {",
+                  "    [\"criteria\", \"passThreshold\", \"minScore\", \"isRubricLocked\"].forEach((key) => {",
+                  "      pm.expect(stage).to.not.have.property(key);",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/challenges/{{challengeId}}",
+            "description": "Detail tantangan untuk kandidat: aman tanpa `criteria`, `passThreshold`, `minScore`, `isRubricLocked`, atau skor. Kandidat hanya melihat lamaran dan submissions miliknya sendiri."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

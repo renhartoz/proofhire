@@ -4,70 +4,185 @@ import { useRef, useState, type SubmitEvent } from "react";
 import { ApiClientError, apiFetch } from "@/lib/api-client";
 import type { ErrorDetail } from "@/lib/errors";
 import { RecruiterSidebar } from "./components/recruiter-sidebar";
-import { RubricEditor } from "./components/rubric-editor";
+import { StageEditor } from "./components/stage-editor";
 import type {
   CreateChallengeResponse,
   CreatedChallenge,
   CriterionDraft,
+  StageDraft,
 } from "./components/type";
 
-function createCriterionRow(seed: number, name = "", weight = ""): CriterionDraft {
+function createCriterionRow(
+  seed: number,
+  name = "",
+  weight = "",
+  minScore = "1",
+): CriterionDraft {
   return {
     key: `criterion-${seed}`,
     name,
     weight,
+    minScore,
   };
 }
 
-const DEFAULT_CRITERIA: CriterionDraft[] = [
-  createCriterionRow(1, "Kesesuaian Fungsional", "40"),
-  createCriterionRow(2, "Kualitas & Struktur Kode", "35"),
-  createCriterionRow(3, "Dokumentasi & Penjelasan", "25"),
-];
+function createStageDraft(
+  seed: number,
+  index: number,
+  options: {
+    name?: string;
+    passThreshold?: string;
+    criteria?: CriterionDraft[];
+  } = {},
+): StageDraft {
+  return {
+    key: `stage-${seed}`,
+    name: options.name ?? `Tahap ${index + 1}`,
+    instructions: "",
+    passThreshold: options.passThreshold ?? "70",
+    criteria: options.criteria ?? [],
+  };
+}
+
+function calculateWeight(criteria: CriterionDraft[]): number {
+  return criteria.reduce((sum, item) => {
+    const parsed = item.weight.trim() === "" ? 0 : Number(item.weight);
+    return sum + (Number.isFinite(parsed) ? parsed : 0);
+  }, 0);
+}
+
+const INITIAL_STAGE_SEED = 1;
+const INITIAL_CRITERION_COUNT = 3;
+
+function createInitialStages(): StageDraft[] {
+  return [
+    createStageDraft(INITIAL_STAGE_SEED, 0, {
+      name: "Penyaringan",
+      passThreshold: "70",
+      criteria: [
+        createCriterionRow(1, "Kesesuaian Fungsional", "40", "1"),
+        createCriterionRow(2, "Kualitas & Struktur Kode", "35", "1"),
+        createCriterionRow(3, "Dokumentasi & Penjelasan", "25", "1"),
+      ],
+    }),
+  ];
+}
 
 export default function NewChallengePage() {
   const [title, setTitle] = useState("");
   const [position, setPosition] = useState("");
   const [description, setDescription] = useState("");
-  const [instructions, setInstructions] = useState("");
-  const [criteria, setCriteria] = useState<CriterionDraft[]>(DEFAULT_CRITERIA);
-  const nextCriterionSeed = useRef(DEFAULT_CRITERIA.length + 1);
+  const [stages, setStages] = useState<StageDraft[]>(createInitialStages);
+  const nextStageSeed = useRef(INITIAL_STAGE_SEED + 1);
+  const nextCriterionSeed = useRef(INITIAL_CRITERION_COUNT + 1);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<ErrorDetail[]>([]);
   const [savedChallenge, setSavedChallenge] = useState<CreatedChallenge | null>(null);
 
-  const totalWeight = criteria.reduce((sum, item) => {
-    const parsed = item.weight.trim() === "" ? 0 : Number(item.weight);
-    return sum + (Number.isFinite(parsed) ? parsed : 0);
-  }, 0);
+  const totalWeightByStage = stages.reduce<Record<string, number>>((acc, stage) => {
+    acc[stage.key] = calculateWeight(stage.criteria);
+    return acc;
+  }, {});
 
-  function handleAddCriterion() {
-    const remaining = Math.max(0, 100 - totalWeight);
-    const nextSeed = nextCriterionSeed.current++;
-    setCriteria((prev) => [
+  const hasInvalidWeight = stages.some((stage) => totalWeightByStage[stage.key] !== 100);
+  const canSubmit = !isSubmitting && stages.length > 0 && !hasInvalidWeight;
+
+  function resetForm() {
+    setTitle("");
+    setPosition("");
+    setDescription("");
+    setStages(createInitialStages());
+    nextStageSeed.current = INITIAL_STAGE_SEED + 1;
+    nextCriterionSeed.current = INITIAL_CRITERION_COUNT + 1;
+  }
+
+  function handleAddStage() {
+    const stageSeed = nextStageSeed.current++;
+    const criterionSeed = nextCriterionSeed.current++;
+    setStages((prev) => [
       ...prev,
-      createCriterionRow(nextSeed, "", remaining > 0 ? String(remaining) : ""),
+      createStageDraft(stageSeed, prev.length, {
+        criteria: [createCriterionRow(criterionSeed, "", "100", "1")],
+      }),
     ]);
   }
 
-  function handleRemoveCriterion(key: string) {
-    setCriteria((prev) => (prev.length > 1 ? prev.filter((item) => item.key !== key) : prev));
+  function handleRemoveStage(stageKey: string) {
+    setStages((prev) => (prev.length > 1 ? prev.filter((stage) => stage.key !== stageKey) : prev));
+  }
+
+  function handleStageChange(
+    stageKey: string,
+    field: "name" | "instructions" | "passThreshold",
+    value: string,
+  ) {
+    setStages((prev) =>
+      prev.map((stage) => (stage.key === stageKey ? { ...stage, [field]: value } : stage)),
+    );
+  }
+
+  function handleAddCriterion(stageKey: string) {
+    const criterionSeed = nextCriterionSeed.current++;
+    setStages((prev) =>
+      prev.map((stage) => {
+        if (stage.key !== stageKey) {
+          return stage;
+        }
+        const totalWeight = calculateWeight(stage.criteria);
+        const remaining = Math.max(0, 100 - totalWeight);
+        return {
+          ...stage,
+          criteria: [
+            ...stage.criteria,
+            createCriterionRow(
+              criterionSeed,
+              "",
+              remaining > 0 ? String(remaining) : "",
+              "1",
+            ),
+          ],
+        };
+      }),
+    );
+  }
+
+  function handleRemoveCriterion(stageKey: string, criterionKey: string) {
+    setStages((prev) =>
+      prev.map((stage) =>
+        stage.key === stageKey && stage.criteria.length > 1
+          ? { ...stage, criteria: stage.criteria.filter((item) => item.key !== criterionKey) }
+          : stage,
+      ),
+    );
   }
 
   function handleCriterionChange(
-    key: string,
-    field: "name" | "weight",
+    stageKey: string,
+    criterionKey: string,
+    field: "name" | "weight" | "minScore",
     value: string,
   ) {
-    setCriteria((prev) =>
-      prev.map((item) => (item.key === key ? { ...item, [field]: value } : item)),
+    setStages((prev) =>
+      prev.map((stage) =>
+        stage.key === stageKey
+          ? {
+              ...stage,
+              criteria: stage.criteria.map((item) =>
+                item.key === criterionKey ? { ...item, [field]: value } : item,
+              ),
+            }
+          : stage,
+      ),
     );
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canSubmit) {
+      return;
+    }
     setIsSubmitting(true);
     setErrorMessage(null);
     setErrorDetails([]);
@@ -80,28 +195,21 @@ export default function NewChallengePage() {
           title,
           position,
           description,
-          stage: {
-            name: "Tahap 1",
-            instructions,
-          },
-          criteria: criteria.map((item) => ({
-            name: item.name,
-            weight: Number(item.weight),
+          stages: stages.map((stage) => ({
+            name: stage.name,
+            instructions: stage.instructions,
+            passThreshold: Number(stage.passThreshold),
+            criteria: stage.criteria.map((c) => ({
+              name: c.name,
+              weight: Number(c.weight),
+              minScore: Number(c.minScore),
+            })),
           })),
         }),
       });
 
       setSavedChallenge(data.challenge);
-      setTitle("");
-      setPosition("");
-      setDescription("");
-      setInstructions("");
-      const firstSeed = nextCriterionSeed.current++;
-      const secondSeed = nextCriterionSeed.current++;
-      setCriteria([
-        createCriterionRow(firstSeed, "", "50"),
-        createCriterionRow(secondSeed, "", "50"),
-      ]);
+      resetForm();
     } catch (error) {
       if (error instanceof ApiClientError) {
         setErrorMessage(
@@ -115,6 +223,9 @@ export default function NewChallengePage() {
       setIsSubmitting(false);
     }
   }
+
+  const savedTotalCriteria =
+    savedChallenge?.stages.reduce((sum, stage) => sum + stage.criteria.length, 0) ?? 0;
 
   return (
     <div className="min-h-screen bg-[#f7f7f5] text-zinc-900 md:flex">
@@ -140,7 +251,7 @@ export default function NewChallengePage() {
               <div>
                 <h2 className="text-sm font-semibold text-zinc-900">Informasi tantangan</h2>
                 <p className="mt-1 text-sm text-zinc-500">
-                  Tantangan berisi satu tahap pengerjaan.
+                  Tantangan dapat berisi satu atau lebih tahap pengerjaan.
                 </p>
               </div>
               <div>
@@ -190,38 +301,41 @@ export default function NewChallengePage() {
                   className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 shadow-sm transition placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none disabled:bg-zinc-50 disabled:opacity-70"
                 />
               </div>
-
-              <div>
-                <label
-                  htmlFor="instructions"
-                  className="block text-xs font-medium text-zinc-700"
-                >
-                  Instruksi Tugas
-                </label>
-                <p className="mt-1 mb-1.5 text-xs font-light text-zinc-600">
-                  Instruksi untuk tahap 1.
-                </p>
-                <textarea
-                  id="instructions"
-                  rows={4}
-                  disabled={isSubmitting}
-                  value={instructions}
-                  onChange={(e) => setInstructions(e.target.value)}
-                  placeholder="Langkah pengerjaan, spesifikasi teknis, dan kriteria repository..."
-                  className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 shadow-sm transition placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none disabled:bg-zinc-50 disabled:opacity-70"
-                />
-              </div>
             </section>
 
-            {/* Rubrik Penilaian */}
-            <RubricEditor
-              criteria={criteria}
-              totalWeight={totalWeight}
+            {/* Daftar Tahap */}
+            <div className="space-y-6">
+              {stages.map((stage, index) => (
+                <StageEditor
+                  key={stage.key}
+                  stage={stage}
+                  index={index}
+                  totalStages={stages.length}
+                  totalWeight={totalWeightByStage[stage.key] ?? 0}
+                  disabled={isSubmitting}
+                  onStageChange={(field, value) => handleStageChange(stage.key, field, value)}
+                  onAddCriterion={() => handleAddCriterion(stage.key)}
+                  onRemoveCriterion={(criterionKey) =>
+                    handleRemoveCriterion(stage.key, criterionKey)
+                  }
+                  onCriterionChange={(criterionKey, field, value) =>
+                    handleCriterionChange(stage.key, criterionKey, field, value)
+                  }
+                  onRemoveStage={() => handleRemoveStage(stage.key)}
+                />
+              ))}
+            </div>
+
+            {/* Tombol Tambah Tahap */}
+            <button
+              type="button"
               disabled={isSubmitting}
-              onAdd={handleAddCriterion}
-              onRemove={handleRemoveCriterion}
-              onChange={handleCriterionChange}
-            />
+              onClick={handleAddStage}
+              className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-dashed border-zinc-300 bg-white/60 px-4 py-3 text-sm font-medium text-zinc-600 transition hover:border-zinc-500 hover:bg-white hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span aria-hidden="true">+</span>
+              <span>Tambah tahap</span>
+            </button>
 
             {/* State Sukses */}
             {savedChallenge ? (
@@ -230,7 +344,8 @@ export default function NewChallengePage() {
                 className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800"
               >
                 Tantangan <strong>{savedChallenge.title}</strong> ({savedChallenge.position})
-                berhasil disimpan dengan {savedChallenge.stages[0]?.criteria.length ?? 0} kriteria.
+                berhasil disimpan dengan {savedChallenge.stages.length} tahap dan{" "}
+                {savedTotalCriteria} kriteria.
               </div>
             ) : null}
 
@@ -269,10 +384,15 @@ export default function NewChallengePage() {
               ) : null}
 
               {/* Aksi Simpan */}
-              <div className="mt-6 flex justify-end">
+              <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+                {hasInvalidWeight ? (
+                  <p className="text-xs text-red-600">
+                    Perbaiki total bobot setiap tahap hingga tepat 100% sebelum menyimpan.
+                  </p>
+                ) : null}
                 <button
                   type="submit"
-                  disabled={isSubmitting || totalWeight !== 100}
+                  disabled={!canSubmit}
                   className={`rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white shadow-[0_12px_28px_-14px_rgba(24,24,27,0.8)] transition-all hover:bg-zinc-800 active:scale-[0.98] disabled:opacity-50 disabled:hover:bg-zinc-900 ${
                     isSubmitting ? "cursor-wait" : "disabled:cursor-not-allowed"
                   }`}
