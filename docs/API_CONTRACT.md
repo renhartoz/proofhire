@@ -121,7 +121,7 @@ Kerangka dokumentasi kontrak API. Envelope respons seragam:
         "claimedFeatures": ["API multi-stage dengan validasi Zod"],
         "manualVerificationItems": ["Verifikasi transaksi Prisma atomik"],
         "sourceReadmeFetched": false,
-        "modelUsed": "gemini-2.5-flash",
+        "modelUsed": "gemini-flash-lite-latest",
         "generatedAt": "2026-12-24T02:10:00.000Z",
         "updatedAt": "2026-12-24T02:10:00.000Z"
       },

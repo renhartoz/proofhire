@@ -44,36 +44,51 @@ function isMissingOrPlaceholderKey(apiKey: string | undefined): boolean {
 }
 
 /**
- * Mengambil README.md dari repositori GitHub publik (best-effort).
- * Jika gagal (privat, 404, atau bukan GitHub), tetap lanjut dengan `fetched: false`.
+ * Mengambil README.md dari repositori GitHub publik secara paralel (best-effort)
+ * dengan 1 batas waktu total (`README_TIMEOUT_MS`) agar tidak memakan waktu lama
+ * di serverless function. Jika gagal, tetap lanjut dengan `fetched: false`.
  */
 async function fetchRepositoryReadme(
   repositoryUrl: string,
 ): Promise<{ text: string | null; fetched: boolean }> {
   const candidates = buildGithubReadmeCandidates(repositoryUrl);
-
-  for (const rawUrl of candidates) {
-    try {
-      const response = await fetch(rawUrl, {
-        signal: AbortSignal.timeout(README_TIMEOUT_MS),
-        headers: { Accept: "text/plain" },
-      });
-
-      if (!response.ok) continue;
-
-      const content = (await response.text()).trim();
-      if (content.length > 0) {
-        return {
-          text: content.slice(0, MAX_README_CHARS),
-          fetched: true,
-        };
-      }
-    } catch {
-      // Abaikan kegagalan per kandidat cabang; coba kandidat berikutnya
-    }
+  if (candidates.length === 0) {
+    return { text: null, fetched: false };
   }
 
-  return { text: null, fetched: false };
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => {
+    controller.abort(new Error(`Fetch README melebihi batas waktu ${README_TIMEOUT_MS}ms`));
+  }, README_TIMEOUT_MS);
+
+  try {
+    const text = await Promise.any(
+      candidates.map(async (rawUrl) => {
+        const response = await fetch(rawUrl, {
+          signal: controller.signal,
+          headers: { Accept: "text/plain" },
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const content = (await response.text()).trim();
+        if (content.length === 0) {
+          throw new Error("README kosong");
+        }
+
+        return content.slice(0, MAX_README_CHARS);
+      }),
+    );
+
+    return { text, fetched: true };
+  } catch {
+    return { text: null, fetched: false };
+  } finally {
+    clearTimeout(timeoutId);
+    controller.abort();
+  }
 }
 
 function buildSummaryPrompt(input: {
