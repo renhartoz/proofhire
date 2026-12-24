@@ -1,9 +1,9 @@
-import {string, z} from "zod";
+import { z } from "zod";
 
 // validasi parameter router
 
 export const submissionIdParamSchema  = z.object({
-    id: z.string().uuid("ID kiriman karya tidak validd")
+    id: z.string().uuid("ID kiriman karya tidak valid")
 });
 
 /**

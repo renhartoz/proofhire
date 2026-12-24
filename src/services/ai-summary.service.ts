@@ -15,7 +15,7 @@ import type {
   LlmSummaryOutput,
 } from "@/validators/ai-summary.schema";
 
-const DEFAULT_AI_MODEL = "gemini-2.5-flash";
+const DEFAULT_AI_MODEL = "gemini-flash-lite-latest";
 const DEFAULT_TIMEOUT_MS = 8000;
 const DEFAULT_MAX_RETRIES = 1;
 const README_TIMEOUT_MS = 3000;
@@ -129,6 +129,7 @@ function extractGeminiText(payload: unknown): string {
   const combinedText = parts
     .map((part) => {
       if (typeof part === "object" && part !== null && "text" in part) {
+        if ((part as { thought?: unknown }).thought === true) return "";
         const text = (part as { text?: unknown }).text;
         return typeof text === "string" ? text : "";
       }
