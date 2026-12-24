@@ -9,9 +9,11 @@ import {
   applyToChallengeRequest,
   fetchCandidateChallengeDetail,
   fetchCandidateChallenges,
+  fetchProgress,
   submitApplicationWorkRequest,
   type CandidateChallengeDetail,
   type CandidateChallengeListItem,
+  type CandidateProgressData,
 } from "../_lib/challenge-adapter";
 import {
   ApplicationActionCard,
@@ -20,6 +22,7 @@ import {
 } from "./application-action-card";
 import { ChallengeErrorState } from "./challenge-error-state";
 import { ChallengeList } from "./challenge-list";
+import { ProgressCard } from "./progress-card";
 
 const EMPTY_DRAFT: SubmissionDraft = {
   repositoryUrl: "",
@@ -61,6 +64,10 @@ export function CandidateChallengesView() {
   const [isDetailLoading, setIsDetailLoading] = useState<boolean>(false);
   const [hasDetailError, setHasDetailError] = useState<boolean>(false);
 
+  const [progress, setProgress] = useState<CandidateProgressData | null>(null);
+  const [isProgressLoading, setIsProgressLoading] = useState<boolean>(false);
+  const [hasProgressError, setHasProgressError] = useState<boolean>(false);
+
   // Simpan draft per tantangan agar isian tidak hilang saat gagal kirim atau berpindah item
   const [draftsByChallenge, setDraftsByChallenge] = useState<Record<string, SubmissionDraft>>({});
   const [isApplying, setIsApplying] = useState<boolean>(false);
@@ -71,29 +78,65 @@ export function CandidateChallengesView() {
   const [fieldErrors, setFieldErrors] = useState<SubmissionFieldErrors>({});
 
   const activeDetailRequestRef = useRef<number>(0);
+  const activeProgressRequestRef = useRef<number>(0);
 
-  const loadDetail = useCallback(async (challengeId: string) => {
-    const requestId = ++activeDetailRequestRef.current;
-    setIsDetailLoading(true);
-    setHasDetailError(false);
+  const loadProgress = useCallback(async (applicationId: string) => {
+    const requestId = ++activeProgressRequestRef.current;
+    setIsProgressLoading(true);
+    setHasProgressError(false);
 
     try {
-      const data = await fetchCandidateChallengeDetail(challengeId);
-      if (requestId !== activeDetailRequestRef.current) {
+      const progressData = await fetchProgress(applicationId);
+      if (requestId !== activeProgressRequestRef.current) {
         return;
       }
-      setDetail(data);
+      setProgress(progressData);
     } catch {
-      if (requestId !== activeDetailRequestRef.current) {
+      if (requestId !== activeProgressRequestRef.current) {
         return;
       }
-      setHasDetailError(true);
+      setHasProgressError(true);
     } finally {
-      if (requestId === activeDetailRequestRef.current) {
-        setIsDetailLoading(false);
+      if (requestId === activeProgressRequestRef.current) {
+        setIsProgressLoading(false);
       }
     }
   }, []);
+
+  const loadDetail = useCallback(
+    async (challengeId: string) => {
+      const requestId = ++activeDetailRequestRef.current;
+      activeProgressRequestRef.current += 1;
+      setIsDetailLoading(true);
+      setHasDetailError(false);
+      setProgress(null);
+      setHasProgressError(false);
+
+      try {
+        const data = await fetchCandidateChallengeDetail(challengeId);
+        if (requestId !== activeDetailRequestRef.current) {
+          return;
+        }
+        setDetail(data);
+
+        if (data.myApplication) {
+          void loadProgress(data.myApplication.id);
+        } else {
+          setIsProgressLoading(false);
+        }
+      } catch {
+        if (requestId !== activeDetailRequestRef.current) {
+          return;
+        }
+        setHasDetailError(true);
+      } finally {
+        if (requestId === activeDetailRequestRef.current) {
+          setIsDetailLoading(false);
+        }
+      }
+    },
+    [loadProgress],
+  );
 
   const fetchAndPopulateList = useCallback(
     async (preferredChallengeId?: string | null) => {
@@ -104,6 +147,7 @@ export function CandidateChallengesView() {
         if (items.length === 0) {
           setSelectedId(null);
           setDetail(null);
+          setProgress(null);
           return;
         }
 
@@ -146,6 +190,7 @@ export function CandidateChallengesView() {
         if (items.length === 0) {
           setSelectedId(null);
           setDetail(null);
+          setProgress(null);
           return;
         }
 
@@ -220,25 +265,32 @@ export function CandidateChallengesView() {
       return;
     }
 
+    const applicationId = detail.myApplication.id;
     const currentDraft = draftsByChallenge[selectedId] ?? EMPTY_DRAFT;
     setIsSubmitting(true);
     setSubmitBannerError(null);
     setFieldErrors({});
 
     try {
-      await submitApplicationWorkRequest(detail.myApplication.id, {
+      await submitApplicationWorkRequest(applicationId, {
         repositoryUrl: currentDraft.repositoryUrl,
         summary: currentDraft.summary,
+        ...(progress?.activeStage.id ? { stageId: progress.activeStage.id } : {}),
       });
 
-      await reloadListAndDetail(selectedId);
+      await loadProgress(applicationId);
+      const updatedItems = await fetchCandidateChallenges();
+      setChallenges(updatedItems);
     } catch (error) {
       if (error instanceof ApiClientError) {
-        // 409 saat kirim: muat ulang data terbaru dan tampilkan kartu "Karya terkirim"
-        if (error.status === 409 || error.code === "CONFLICT") {
-          setSubmitBannerError(null);
+        if (
+          error.status === 409 ||
+          error.code === "CONFLICT" ||
+          error.code === "STAGE_NOT_ACTIVE"
+        ) {
+          setSubmitBannerError(error.message || SUBMIT_FAILED_BANNER);
           setFieldErrors({});
-          await reloadListAndDetail(selectedId);
+          await loadProgress(applicationId);
           return;
         }
 
@@ -261,7 +313,9 @@ export function CandidateChallengesView() {
   }
 
   const currentDraft = selectedId ? (draftsByChallenge[selectedId] ?? EMPTY_DRAFT) : EMPTY_DRAFT;
-  const stageOneInstructions = detail?.instructions ?? "";
+  const displayedInstructions = detail?.myApplication
+    ? (progress?.activeStage.instructions ?? detail.instructions)
+    : (detail?.instructions ?? "");
 
   return (
     <div className="min-h-screen bg-[#f7f7f5] text-zinc-900">
@@ -371,53 +425,69 @@ export function CandidateChallengesView() {
                 </div>
               ) : (
                 <div className="animate-rise space-y-6 rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)] sm:p-8">
+                  {/* 1. Judul + 2. Posisi yang dituju */}
                   <div>
-                    <div className="mb-3 flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-[11px] font-medium text-zinc-600">
-                        Posisi yang dituju
-                      </span>
-                      <span className="text-[13px] font-medium text-zinc-900">
-                        {detail.position}
-                      </span>
-                    </div>
                     <h2 className="text-2xl font-semibold tracking-tight text-zinc-900">
                       {detail.title}
                     </h2>
+                    <div className="mt-3">
+                      <p className="text-[11px] text-zinc-400">Posisi yang dituju</p>
+                      <p className="mt-0.5 text-[13px] font-medium text-zinc-900">
+                        {detail.position}
+                      </p>
+                    </div>
                   </div>
 
+                  {/* 3. Belum melamar: kartu Lamar tantangan | Sudah melamar: kartu Progress */}
+                  <div>
+                    {detail.myApplication ? (
+                      <ProgressCard
+                        draft={currentDraft}
+                        fieldErrors={fieldErrors}
+                        hasError={hasProgressError}
+                        isLoading={isProgressLoading}
+                        isSubmitting={isSubmitting}
+                        onDraftChange={handleDraftChange}
+                        onRetry={() => {
+                          if (detail.myApplication) {
+                            void loadProgress(detail.myApplication.id);
+                          }
+                        }}
+                        onSubmitWork={() => void handleSubmitWork()}
+                        progress={progress}
+                        submitBannerError={submitBannerError}
+                      />
+                    ) : (
+                      <ApplicationActionCard
+                        applyError={applyError}
+                        draft={currentDraft}
+                        fieldErrors={fieldErrors}
+                        isApplying={isApplying}
+                        isSubmitting={isSubmitting}
+                        myApplication={null}
+                        onApply={() => void handleApply()}
+                        onDraftChange={handleDraftChange}
+                        onSubmitWork={() => void handleSubmitWork()}
+                        submitBannerError={submitBannerError}
+                      />
+                    )}
+                  </div>
+
+                  {/* 4. Deskripsi + 5. Instruksi tugas */}
                   <div className="grid gap-4 border-t border-zinc-100 pt-5">
                     <div>
-                      <h3 className="text-[11px] font-semibold tracking-[0.14em] text-zinc-400 uppercase">
-                        Deskripsi
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+                      <h3 className="text-xs font-semibold text-zinc-800">Deskripsi</h3>
+                      <p className="mt-1.5 text-sm leading-relaxed text-zinc-600">
                         {detail.description}
                       </p>
                     </div>
 
                     <div className="rounded-2xl border border-zinc-100 bg-zinc-50/70 p-4 sm:p-5">
-                      <h3 className="text-[11px] font-semibold tracking-[0.14em] text-zinc-400 uppercase">
-                        Instruksi tugas
-                      </h3>
+                      <h3 className="text-xs font-semibold text-zinc-800">Instruksi tugas</h3>
                       <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-zinc-600">
-                        {stageOneInstructions}
+                        {displayedInstructions}
                       </p>
                     </div>
-                  </div>
-
-                  <div className="border-t border-zinc-100 pt-5">
-                    <ApplicationActionCard
-                      applyError={applyError}
-                      draft={currentDraft}
-                      fieldErrors={fieldErrors}
-                      isApplying={isApplying}
-                      isSubmitting={isSubmitting}
-                      myApplication={detail.myApplication}
-                      onApply={() => void handleApply()}
-                      onDraftChange={handleDraftChange}
-                      onSubmitWork={() => void handleSubmitWork()}
-                      submitBannerError={submitBannerError}
-                    />
                   </div>
                 </div>
               )}

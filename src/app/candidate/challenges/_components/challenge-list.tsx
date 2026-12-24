@@ -32,7 +32,7 @@ function ApplicationStatusBadge({
         }`}
       >
         <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-        Lamaran berjalan
+        Sudah dilamar
       </span>
     );
   }

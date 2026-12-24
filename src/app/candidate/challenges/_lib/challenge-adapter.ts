@@ -3,16 +3,26 @@ import { apiFetch } from "@/lib/api-client";
 /**
  * Adapter tunggal untuk seluruh pembacaan & mutasi data halaman kandidat.
  *
- * Terintegrasi dengan kontrak API pada main:
- * - API #5 GET /api/challenges -> { challenges: [...] }
- * - API #6 GET /api/challenges/[id] -> { challenge: { ... } }
- * - API #7 POST /api/challenges/[id]/apply -> { id, challengeId, status, createdAt }
- * - API #8 POST /api/applications/[id]/submissions -> { id, applicationId, repositoryUrl, summary, submittedAt }
+ * Terintegrasi dengan kontrak API Milestone 2:
+ * - GET /api/challenges -> { challenges: [...] }
+ * - GET /api/challenges/[id] -> { challenge: { ... } }
+ * - POST /api/challenges/[id]/apply -> { id, challengeId, status, currentStageId, createdAt }
+ * - POST /api/applications/[id]/submissions -> { id, applicationId, repositoryUrl, summary, submittedAt }
+ * - GET /api/applications/[id]/progress -> ProgressViewResult
  */
 
 export const USE_MOCK = false;
 
 export type CandidateApplicationStatus = "BERJALAN" | "GUGUR" | "DITERIMA";
+export type StageProgressStatusValue = "BELUM_KIRIM" | "MENUNGGU_PENILAIAN" | "DINILAI";
+export type ProgressStageLabel = "SELESAI" | "AKTIF" | "TERKUNCI";
+export type StageAssessmentResult = "LOLOS" | "TIDAK_LOLOS";
+export type FeedbackLevel =
+  | "Sangat baik"
+  | "Baik"
+  | "Cukup"
+  | "Kurang"
+  | "Sangat kurang";
 
 export interface CandidateChallengeListItem {
   id: string;
@@ -52,16 +62,54 @@ export interface CandidateChallengeDetail {
   myApplication: CandidateMyApplication | null;
 }
 
+export interface ProgressFeedbackItem {
+  dimension: string;
+  level: FeedbackLevel;
+}
+
+export interface ProgressStageItem {
+  id: string;
+  order: number;
+  name: string;
+  label: ProgressStageLabel;
+  progress: StageProgressStatusValue | null;
+  result: StageAssessmentResult | null;
+  submittedAt: string | null;
+  notContinued: boolean;
+  feedback: ProgressFeedbackItem[] | null;
+}
+
+export interface CandidateProgressData {
+  application: {
+    id: string;
+    status: CandidateApplicationStatus;
+  };
+  position: {
+    current: number;
+    total: number;
+  };
+  activeStage: {
+    id: string;
+    order: number;
+    name: string;
+    instructions: string;
+    canSubmit: boolean;
+  };
+  stages: ProgressStageItem[];
+}
+
 export interface ApplyChallengeResult {
   id: string;
   challengeId: string;
   status: CandidateApplicationStatus;
+  currentStageId?: string;
   createdAt: string;
 }
 
 export interface SubmitWorkPayload {
   repositoryUrl: string;
   summary: string;
+  stageId?: string;
 }
 
 export interface SubmitWorkResult {
@@ -149,6 +197,12 @@ export async function fetchCandidateChallengeDetail(
         }
       : null,
   };
+}
+
+export async function fetchProgress(applicationId: string): Promise<CandidateProgressData> {
+  return apiFetch<CandidateProgressData>(
+    `/api/applications/${encodeURIComponent(applicationId)}/progress`,
+  );
 }
 
 export async function applyToChallengeRequest(
