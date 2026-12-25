@@ -118,15 +118,19 @@ export function AiSummaryPanel({ submissionId }: AiSummaryPanelProps) {
   return (
     <section
       aria-label="Ringkasan AI"
-      className="mt-6 rounded-lg border border-border bg-muted/30 p-4 sm:p-5"
+      className="mt-6 rounded-xl border border-border bg-background/60 p-4 sm:p-5"
     >
       {/* Header Panel */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <Sparkles aria-hidden="true" className="size-4 text-muted-foreground" />
+            <span className="flex size-7 items-center justify-center rounded-lg bg-brand-muted text-brand">
+              <Sparkles aria-hidden="true" className="size-4" />
+            </span>
             <h3 className="text-sm font-semibold text-foreground">AI summary</h3>
-            <Badge variant="outline">Informatif</Badge>
+            <Badge variant="outline" className="border-brand-border bg-brand-muted text-brand">
+              Informatif
+            </Badge>
           </div>
           {status === "generating" && (
             <p className="mt-1 text-xs text-muted-foreground">Membuat ringkasan...</p>
@@ -142,7 +146,7 @@ export function AiSummaryPanel({ submissionId }: AiSummaryPanelProps) {
           <Button
             type="button"
             variant="outline"
-            className="h-10 sm:h-9"
+            className="h-10"
             onClick={() => void handleGenerate(true)}
           >
             <RefreshCw aria-hidden="true" className="size-3.5" />
@@ -157,6 +161,7 @@ export function AiSummaryPanel({ submissionId }: AiSummaryPanelProps) {
           <Button
             type="button"
             variant="outline"
+            className="h-10 rounded-xl"
             onClick={() => void handleGenerate(false)}
           >
             <Sparkles aria-hidden="true" className="size-3.5" />
@@ -209,7 +214,7 @@ export function AiSummaryPanel({ submissionId }: AiSummaryPanelProps) {
               <ul className="mt-1.5 space-y-1 text-sm text-foreground/85">
                 {summary.claimedFeatures.map((feature) => (
                   <li key={feature} className="flex items-start gap-2">
-                    <span className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground" />
+                    <span className="mt-2 size-1 shrink-0 rounded-full bg-brand" />
                     <span>{feature}</span>
                   </li>
                 ))}
@@ -229,7 +234,7 @@ export function AiSummaryPanel({ submissionId }: AiSummaryPanelProps) {
               <ul className="mt-1.5 space-y-1 text-sm text-foreground/85">
                 {summary.manualVerificationItems.map((item) => (
                   <li key={item} className="flex items-start gap-2">
-                    <span className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground" />
+                    <span className="mt-2 size-1 shrink-0 rounded-full bg-brand" />
                     <span>{item}</span>
                   </li>
                 ))}

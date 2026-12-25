@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
-const geistSans = Geist({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-geist-sans",
+  variable: "--font-plus-jakarta",
 });
 
 const geistMono = Geist_Mono({
@@ -26,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="id"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className={cn(geistSans.variable, geistMono.variable)}
+      className={cn(plusJakarta.variable, geistMono.variable)}
     >
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <ThemeProvider

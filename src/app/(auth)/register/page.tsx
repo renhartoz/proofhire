@@ -91,7 +91,7 @@ export default function RegisterPage() {
   return (
     <div>
       <header className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Daftar</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">Daftar</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
           Buat akun ProofHire untuk mulai menggunakan platform.
         </p>
@@ -209,7 +209,7 @@ export default function RegisterPage() {
         Sudah punya akun?{" "}
         <Link
           href="/login"
-          className="font-medium text-foreground underline-offset-4 hover:underline"
+          className="rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           Masuk
         </Link>

@@ -51,11 +51,16 @@ export function StageEditor({
   const instructionsId = `stage-${stage.key}-instructions`;
 
   return (
-    <Card>
+    <Card className="rounded-2xl">
       <CardHeader className="gap-2 sm:grid-cols-[1fr_auto]">
         <div className="min-w-0 space-y-1.5">
-          <Badge variant="outline">Tahap {stageNumber}</Badge>
-          <CardTitle>
+          <Badge
+            variant="outline"
+            className="border-brand-border bg-brand-muted text-brand"
+          >
+            Tahap {stageNumber}
+          </Badge>
+          <CardTitle className="text-base font-semibold">
             {stage.name.trim() || `Tahap ${stageNumber}`}
           </CardTitle>
           <CardDescription>
@@ -69,7 +74,7 @@ export function StageEditor({
           disabled={disabled || totalStages <= 1}
           onClick={onRemoveStage}
           aria-label={`Hapus tahap ${stageNumber}`}
-          className="justify-self-start text-muted-foreground hover:text-destructive-fg sm:justify-self-end"
+          className="h-10 justify-self-start rounded-xl px-3 text-muted-foreground hover:text-destructive-fg sm:justify-self-end"
         >
           <Trash2 aria-hidden="true" className="size-4" />
           <span>Hapus tahap</span>
@@ -83,6 +88,7 @@ export function StageEditor({
             <Input
               id={nameId}
               type="text"
+              className="h-11 rounded-xl"
               disabled={disabled}
               value={stage.name}
               onChange={(e) => onStageChange("name", e.target.value)}
@@ -103,7 +109,7 @@ export function StageEditor({
                 value={stage.passThreshold}
                 onChange={(e) => onStageChange("passThreshold", e.target.value)}
                 placeholder="70"
-                className="pr-8 font-mono tabular-nums"
+                className="h-11 rounded-xl pr-8 font-mono tabular-nums"
               />
               <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">
                 %
@@ -119,6 +125,7 @@ export function StageEditor({
           <Label htmlFor={instructionsId}>Instruksi tugas</Label>
           <Textarea
             id={instructionsId}
+            className="rounded-xl"
             rows={4}
             disabled={disabled}
             value={stage.instructions}

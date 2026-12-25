@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { BrandLogo } from "@/components/brand-logo";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -20,14 +21,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-brand" />
 
         <div className="relative flex items-center gap-3">
-          <span className="relative flex size-9 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
-            P
-            <span
-              aria-hidden="true"
-              className="absolute right-1 bottom-1 size-1.5 rounded-full bg-brand"
-            />
-          </span>
-          <span className="text-lg font-semibold tracking-tight">ProofHire</span>
+          <BrandLogo className="size-9" gradientId="proofhire-logo-gradient-auth-desktop" />
+          <span className="text-lg font-bold tracking-tight">ProofHire</span>
           <Badge variant="outline">Milestone 2</Badge>
         </div>
 
@@ -66,14 +61,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <main className="relative flex min-h-dvh flex-col px-5 py-5 sm:px-8 lg:px-12">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 lg:hidden">
-            <span className="relative flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
-              P
-              <span
-                aria-hidden="true"
-                className="absolute right-1 bottom-1 size-1.5 rounded-full bg-brand"
-              />
-            </span>
-            <span className="text-base font-semibold tracking-tight">ProofHire</span>
+            <BrandLogo className="size-8" gradientId="proofhire-logo-gradient-auth-mobile" />
+            <span className="text-base font-bold tracking-tight">ProofHire</span>
           </div>
           <div className="ml-auto">
             <ThemeToggle />

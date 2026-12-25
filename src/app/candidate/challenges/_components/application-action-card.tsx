@@ -48,9 +48,9 @@ export function ApplicationActionCard({
   // Keadaan a: Belum melamar
   if (!myApplication) {
     return (
-      <section className="rounded-lg border border-border bg-muted/30 p-5">
-        <h3 className="text-sm font-semibold text-foreground">Lamar tantangan</h3>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+      <section className="rounded-xl border border-border bg-muted/30 p-5 sm:p-6">
+        <h3 className="text-base font-semibold text-foreground">Lamar tantangan</h3>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
           Lamar terlebih dahulu untuk dapat mengirim karya. Setiap tantangan hanya dapat
           dilamar satu kali.
         </p>
@@ -63,7 +63,7 @@ export function ApplicationActionCard({
         ) : null}
 
         <div className="mt-4">
-          <Button type="button" onClick={onApply} disabled={isApplying}>
+          <Button type="button" onClick={onApply} disabled={isApplying} className="h-11 rounded-xl px-5">
             {isApplying ? "Melamar..." : "Lamar tantangan"}
           </Button>
         </div>
@@ -79,15 +79,15 @@ export function ApplicationActionCard({
   // Keadaan c: Karya terkirim (tanpa membocorkan rubrik/skor)
   if (isSubmittedState) {
     return (
-      <section className="rounded-lg border border-border bg-muted/30 p-5">
+      <section className="rounded-xl border border-border bg-muted/30 p-5 sm:p-6">
         <div className="flex items-center gap-2">
           <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-success-fg" />
-          <h3 className="text-sm font-semibold text-foreground">Karya terkirim</h3>
+          <h3 className="text-base font-semibold text-foreground">Karya terkirim</h3>
           <Badge variant="success" className="ml-auto">
             Terkirim
           </Badge>
         </div>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
           Karyamu sudah diterima dan akan dinilai oleh recruiter.
         </p>
 
@@ -96,7 +96,7 @@ export function ApplicationActionCard({
             <div>
               <p className="text-xs text-muted-foreground">Tautan repositori</p>
               <a
-                className="mt-0.5 inline-block break-all text-sm text-foreground underline underline-offset-4 hover:text-foreground/80"
+                className="mt-0.5 inline-block rounded-sm break-all text-sm text-brand underline underline-offset-4 outline-none hover:text-brand/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 href={myApplication.submission.repositoryUrl}
                 rel="noopener noreferrer"
                 target="_blank"
@@ -124,9 +124,9 @@ export function ApplicationActionCard({
   }
 
   return (
-    <section className="rounded-lg border border-border bg-muted/30 p-5">
-      <h3 className="text-sm font-semibold text-foreground">Kirim karya</h3>
-      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+    <section className="rounded-xl border border-border bg-muted/30 p-5 sm:p-6">
+      <h3 className="text-base font-semibold text-foreground">Kirim karya</h3>
+      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
         Kamu sudah melamar tantangan ini. Kirim tautan repositori dan ringkasan singkat
         karyamu.
       </p>
@@ -155,14 +155,14 @@ export function ApplicationActionCard({
                   : undefined
               }
               aria-invalid={Boolean(fieldErrors.repositoryUrl)}
-              className="pl-9"
+              className="h-11 rounded-xl pl-10"
               disabled={isSubmitting}
               id="submission-repository-url"
               name="repositoryUrl"
               onChange={(event) =>
                 onDraftChange({ ...draft, repositoryUrl: event.target.value })
               }
-              placeholder="https://github.com/username/nama-repositori"
+              placeholder="https://github.com/username/repo"
               type="url"
               value={draft.repositoryUrl}
             />
@@ -180,6 +180,7 @@ export function ApplicationActionCard({
         <div className="space-y-1.5">
           <Label htmlFor="submission-summary">Ringkasan singkat</Label>
           <Textarea
+            className="rounded-xl"
             aria-describedby={fieldErrors.summary ? "submission-summary-error" : undefined}
             aria-invalid={Boolean(fieldErrors.summary)}
             disabled={isSubmitting}
@@ -198,7 +199,7 @@ export function ApplicationActionCard({
         </div>
 
         <div className="flex justify-end">
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting} className="h-11 rounded-xl px-5">
             <Send aria-hidden="true" className="size-4" />
             <span>{isSubmitting ? "Mengirim..." : "Kirim karya"}</span>
           </Button>

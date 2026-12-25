@@ -54,19 +54,31 @@ export function ChallengeList({ items, selectedId, onSelect }: ChallengeListProp
           <button
             aria-current={isSelected ? "true" : undefined}
             className={cn(
-              "w-full rounded-md border px-3.5 py-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+              "min-h-11 w-full rounded-xl border px-4 py-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
               isSelected
-                ? "border-border bg-secondary text-foreground"
-                : "border-transparent hover:bg-muted"
+                ? "border-brand-border bg-brand-muted text-brand"
+                : "border-transparent text-foreground hover:bg-muted"
             )}
             key={item.id}
             onClick={() => onSelect(item.id)}
             type="button"
           >
-            <span className="block text-sm leading-snug font-medium">
+            <span
+              className={cn(
+                "block text-sm leading-snug",
+                isSelected
+                  ? "font-semibold text-brand"
+                  : "font-medium text-foreground"
+              )}
+            >
               {item.title}
             </span>
-            <span className="mt-0.5 block text-xs text-muted-foreground">
+            <span
+              className={cn(
+                "mt-0.5 block text-xs",
+                isSelected ? "text-brand" : "text-muted-foreground"
+              )}
+            >
               {item.position}
             </span>
             <ApplicationStatusBadge status={item.applicationStatus} />

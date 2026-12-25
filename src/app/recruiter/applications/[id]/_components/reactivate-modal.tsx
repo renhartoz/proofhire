@@ -120,7 +120,7 @@ export function ReactivateModal({
     >
       <DialogContent
         showCloseButton={false}
-        className="max-w-md gap-5 p-6"
+        className="max-w-md gap-5 rounded-2xl p-6"
         onEscapeKeyDown={(event) => {
           if (isSaving) event.preventDefault();
         }}
@@ -134,7 +134,7 @@ export function ReactivateModal({
       >
         <DialogHeader className="gap-1.5">
           <div className="flex items-start justify-between gap-4">
-            <DialogTitle className="text-base font-semibold">
+            <DialogTitle className="text-lg font-bold tracking-tight">
               Aktifkan kembali lamaran
             </DialogTitle>
             <Button
@@ -149,7 +149,7 @@ export function ReactivateModal({
               <X aria-hidden="true" className="size-4" />
             </Button>
           </div>
-          <DialogDescription id="reactivate-dialog-desc" className="text-xs leading-relaxed">
+          <DialogDescription id="reactivate-dialog-desc" className="text-sm leading-relaxed">
             Status lamaran akan kembali menjadi Berjalan. Alasan wajib diisi minimal 5
             karakter dan akan tercatat di audit log.
           </DialogDescription>
@@ -160,6 +160,7 @@ export function ReactivateModal({
             <Label htmlFor="reactivate-reason">Alasan</Label>
             <Textarea
               ref={textareaRef}
+              className="rounded-xl"
               id="reactivate-reason"
               rows={4}
               value={reason}
@@ -200,10 +201,11 @@ export function ReactivateModal({
               variant="outline"
               onClick={handleClose}
               disabled={isSaving}
+              className="h-10 rounded-xl px-4"
             >
               Batal
             </Button>
-            <Button type="submit" disabled={isSaving}>
+            <Button type="submit" disabled={isSaving} className="h-10 rounded-xl px-4">
               {isSaving ? (
                 <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
               ) : null}

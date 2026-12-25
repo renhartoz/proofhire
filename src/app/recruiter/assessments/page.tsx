@@ -4,10 +4,13 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   Check,
+  CheckCircle2,
   CircleAlert,
   ClipboardList,
+  Clock,
   ExternalLink,
   LoaderCircle,
+  Users,
 } from "lucide-react";
 import { AiSummaryPanel } from "@/app/recruiter/assessments/_components/ai-summary-panel";
 import { AppShell } from "@/components/app-shell";
@@ -682,18 +685,21 @@ export default function AssessmentsPage() {
     ? getSafeRepositoryHref(activeSubmission.repositoryUrl)
     : null;
 
+  const assessedCount = submissions.filter((s) => s.status === "ASSESSED").length;
+  const pendingCount = submissions.length - assessedCount;
+
   const isBusy = (isLoadingInitial || isLoadingDetail) && !loadError;
 
   return (
     <AppShell role="RECRUITER" userName={currentUser?.name}>
-      <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
-        <div className="mx-auto max-w-6xl">
+      <main className="min-w-0 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+        <div className="mx-auto w-full max-w-7xl">
           <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 Penilaian karya
               </h1>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 Nilai karya kandidat yang masuk pada tantanganmu.
               </p>
             </div>
@@ -707,7 +713,7 @@ export default function AssessmentsPage() {
                 value={selectedChallengeId}
                 onChange={(e) => handleChallengeChange(e.target.value)}
                 disabled={isLoadingInitial || challenges.length === 0}
-                className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+                className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm text-foreground outline-none focus-visible:border-brand-border focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
               >
                 {challenges.length === 0 ? (
                   <option value="">Belum ada tantangan</option>
@@ -722,9 +728,52 @@ export default function AssessmentsPage() {
             </div>
           </div>
 
+          {!isLoadingInitial &&
+            !isLoadingDetail &&
+            !loadError &&
+            submissions.length > 0 && (
+              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="flex items-start justify-between rounded-2xl border border-border bg-card p-5">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total karya</p>
+                    <p className="mt-3 text-3xl font-bold tracking-tight text-foreground tabular-nums">
+                      {submissions.length}
+                    </p>
+                  </div>
+                  <div className="flex size-10 items-center justify-center rounded-xl bg-brand-muted text-brand">
+                    <Users aria-hidden="true" className="size-5" />
+                  </div>
+                </div>
+
+                <div className="flex items-start justify-between rounded-2xl border border-border bg-card p-5">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Sudah dinilai</p>
+                    <p className="mt-3 text-3xl font-bold tracking-tight text-foreground tabular-nums">
+                      {assessedCount}
+                    </p>
+                  </div>
+                  <div className="flex size-10 items-center justify-center rounded-xl bg-success-bg text-success-fg">
+                    <CheckCircle2 aria-hidden="true" className="size-5" />
+                  </div>
+                </div>
+
+                <div className="flex items-start justify-between rounded-2xl border border-border bg-card p-5">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Belum dinilai</p>
+                    <p className="mt-3 text-3xl font-bold tracking-tight text-foreground tabular-nums">
+                      {pendingCount}
+                    </p>
+                  </div>
+                  <div className="flex size-10 items-center justify-center rounded-xl bg-warning-bg text-warning-fg">
+                    <Clock aria-hidden="true" className="size-5" />
+                  </div>
+                </div>
+              </div>
+            )}
+
           {/* State: Memuat Data */}
           {isBusy && (
-            <Card className="mt-8" aria-busy="true">
+            <Card className="mt-8 rounded-2xl" aria-busy="true">
               <CardContent className="space-y-4 py-8">
                 <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
                   <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
@@ -747,7 +796,7 @@ export default function AssessmentsPage() {
 
           {/* State: Gagal Memuat */}
           {!isLoadingInitial && !isLoadingDetail && loadError && (
-            <Card className="mt-8">
+            <Card className="mt-8 rounded-2xl">
               <CardContent className="flex flex-col items-center justify-center py-10 text-center">
                 <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-destructive-bg text-destructive-fg">
                   <CircleAlert aria-hidden="true" className="size-5" />
@@ -770,7 +819,7 @@ export default function AssessmentsPage() {
             !isLoadingDetail &&
             !loadError &&
             submissions.length === 0 && (
-              <Card className="mt-8">
+              <Card className="mt-8 rounded-2xl">
                 <CardContent className="py-10 text-center">
                   <p className="text-sm font-semibold text-foreground">
                     Belum ada karya masuk
@@ -798,7 +847,7 @@ export default function AssessmentsPage() {
                     value={activeSubmission.id}
                     onChange={(e) => handleSelectSubmission(e.target.value)}
                     disabled={isSubmitting}
-                    className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:bg-muted"
+                    className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm text-foreground outline-none focus-visible:border-brand-border focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:bg-muted"
                   >
                     {submissions.map((item) => (
                       <option key={item.id} value={item.id}>
@@ -813,10 +862,10 @@ export default function AssessmentsPage() {
                 <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
                   {/* Kolom Kiri: Karya Masuk */}
                   <section className="hidden lg:sticky lg:top-20 lg:col-span-4 lg:block">
-                    <h2 className="mb-3 text-sm font-semibold text-foreground">
+                    <h2 className="mb-3 text-base font-semibold text-foreground">
                       Karya masuk
                     </h2>
-                    <Card className="[--card-spacing:--spacing(2)]">
+                    <Card className="rounded-2xl [--card-spacing:--spacing(2)]">
                       <CardContent className="space-y-1">
                         {submissions.map((item) => {
                           const isSelected = item.id === activeSubmission.id;
@@ -828,10 +877,10 @@ export default function AssessmentsPage() {
                               type="button"
                               onClick={() => handleSelectSubmission(item.id)}
                               className={cn(
-                                "flex w-full items-center justify-between gap-3 rounded-md px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                                "flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                                 isSelected
-                                  ? "bg-secondary text-foreground"
-                                  : "text-foreground/80 hover:bg-muted"
+                                  ? "border-brand-border bg-brand-muted text-brand"
+                                  : "border-transparent text-foreground/80 hover:bg-muted"
                               )}
                             >
                               <div className="min-w-0">
@@ -856,11 +905,11 @@ export default function AssessmentsPage() {
 
                   {/* Kolom Kanan: Detail Karya & Form Penilaian */}
                   <section className="min-w-0 lg:col-span-8">
-                    <Card>
+                    <Card className="rounded-2xl">
                       <CardContent className="space-y-6">
                         <div>
                           <div className="flex flex-wrap items-center gap-2.5">
-                            <h2 className="text-lg font-semibold text-foreground">
+                            <h2 className="text-xl font-bold tracking-tight text-foreground">
                               {activeSubmission.candidateName}
                             </h2>
                             {activeStage && (
@@ -869,7 +918,7 @@ export default function AssessmentsPage() {
                               </Badge>
                             )}
                             {activeSubmission.applicationId ? (
-                              <Button asChild variant="outline" className="h-10 sm:ml-auto sm:h-9">
+                              <Button asChild variant="outline" className="h-10 sm:ml-auto">
                                 <Link
                                   href={`/recruiter/applications/${activeSubmission.applicationId}`}
                                 >
@@ -887,7 +936,7 @@ export default function AssessmentsPage() {
                                 href={safeRepositoryHref}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="mt-1 inline-flex items-start gap-1.5 break-all text-sm text-foreground underline underline-offset-4 hover:text-foreground/80"
+                                className="mt-1 inline-flex items-start gap-1.5 rounded-sm break-all text-sm text-brand underline underline-offset-4 outline-none hover:text-brand/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                               >
                                 <span>{activeSubmission.repositoryUrl}</span>
                                 <ExternalLink aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
@@ -920,7 +969,7 @@ export default function AssessmentsPage() {
                           <h3 className="text-base font-semibold text-foreground">
                             Penilaian rubrik
                           </h3>
-                          <p className="mt-1 text-xs text-muted-foreground">
+                          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                             Beri nilai 1 sampai 5 untuk setiap kriteria.
                           </p>
 
@@ -957,14 +1006,14 @@ export default function AssessmentsPage() {
                                     }}
                                     disabled={isAlreadyAssessed || isSubmitting}
                                     aria-label={`Nilai untuk ${criterion.name}`}
-                                    className="gap-1 self-start rounded-lg border border-border bg-muted/50 p-1 sm:self-auto"
+                                    className="gap-1 self-start rounded-xl border border-border bg-muted/50 p-1 sm:self-auto"
                                   >
                                     {[1, 2, 3, 4, 5].map((num) => (
                                       <ToggleGroupItem
                                         key={num}
                                         value={String(num)}
                                         aria-label={`Nilai ${num} dari 5 untuk ${criterion.name}`}
-                                        className="size-10 rounded-md p-0 font-mono text-xs tabular-nums"
+                                        className="size-10 rounded-xl p-0 font-mono text-xs tabular-nums"
                                       >
                                         {num}
                                       </ToggleGroupItem>
@@ -976,7 +1025,7 @@ export default function AssessmentsPage() {
                           </div>
 
                           {/* Box Skor Akhir */}
-                          <div className="mt-4 flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/30 px-4 py-4">
+                          <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-brand-border bg-brand-muted px-4 py-4">
                             <div>
                               <p className="text-sm font-medium text-foreground">Skor akhir</p>
                               <p className="mt-0.5 text-xs text-muted-foreground">
@@ -1026,6 +1075,7 @@ export default function AssessmentsPage() {
                                 type="button"
                                 onClick={() => void handleSubmitAssessment()}
                                 disabled={isSubmitting || !allCriteriaSelected}
+                                className="h-11 rounded-xl px-5"
                               >
                                 {isSubmitting ? (
                                   <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />

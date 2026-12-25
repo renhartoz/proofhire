@@ -103,7 +103,7 @@ function StageTimelineIcon({ stage }: { stage: ProgressStageItem }) {
 
   if (stage.label === "AKTIF") {
     return (
-      <span className="relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-card text-[11px] font-semibold text-foreground">
+      <span className="relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-brand-muted text-[11px] font-bold text-brand">
         {stage.order}
       </span>
     );
@@ -133,7 +133,7 @@ export function ProgressCard({
       <section
         aria-label="Memuat progress"
         aria-busy="true"
-        className="rounded-lg border border-border bg-muted/30 p-5 sm:p-6"
+        className="rounded-xl border border-border bg-muted/30 p-5 sm:p-6"
       >
         <div className="space-y-2">
           <Skeleton className="h-4 w-24" />
@@ -153,7 +153,7 @@ export function ProgressCard({
 
   if (hasError && !progress) {
     return (
-      <section className="flex flex-col items-center justify-center rounded-lg border border-border bg-muted/30 px-6 py-12 text-center">
+      <section className="flex flex-col items-center justify-center rounded-xl border border-border bg-muted/30 px-6 py-12 text-center">
         <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
           <CircleAlert aria-hidden="true" className="size-5" />
         </div>
@@ -188,7 +188,7 @@ export function ProgressCard({
   }
 
   return (
-    <section className="rounded-lg border border-border bg-muted/30 p-5 sm:p-6">
+    <section className="rounded-xl border border-border bg-muted/30 p-4 sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-foreground">Progress</h3>
@@ -205,7 +205,6 @@ export function ProgressCard({
           const isLockedOrAbandoned = stage.label === "TERKUNCI" || stage.notContinued;
           const showSubmittedTimestamp =
             stage.progress === "MENUNGGU_PENILAIAN" && stage.submittedAt !== null;
-          const showInlineForm = stage.label === "AKTIF" && progress.activeStage.canSubmit;
           const showFeedbackBox =
             stage.order === latestAssessedOrder &&
             stage.progress === "DINILAI" &&
@@ -247,7 +246,7 @@ export function ProgressCard({
                 ) : null}
 
                 {showFeedbackBox && stage.feedback ? (
-                  <div className="mt-3 rounded-md border border-border bg-card p-3.5">
+                  <div className="mt-3 rounded-xl border border-border bg-card p-3.5">
                     <p className="text-xs font-medium text-muted-foreground">Feedback</p>
                     <div className="mt-2.5 space-y-2">
                       {stage.feedback.map((item) => (
@@ -264,96 +263,101 @@ export function ProgressCard({
                     </div>
                   </div>
                 ) : null}
-
-                {showInlineForm ? (
-                  <div className="mt-3">
-                    {submitBannerError ? (
-                      <Alert variant="destructive" className="mb-3">
-                        <CircleAlert aria-hidden="true" />
-                        <AlertDescription className="text-destructive-fg">
-                          {submitBannerError}
-                        </AlertDescription>
-                      </Alert>
-                    ) : null}
-
-                    <form className="space-y-3.5" noValidate onSubmit={handleFormSubmit}>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="progress-repository-url">Tautan repositori</Label>
-                        <div className="relative">
-                          <Link2
-                            aria-hidden="true"
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                          />
-                          <Input
-                            aria-describedby={
-                              fieldErrors.repositoryUrl
-                                ? "progress-repository-url-error"
-                                : undefined
-                            }
-                            aria-invalid={Boolean(fieldErrors.repositoryUrl)}
-                            className="pl-9"
-                            disabled={isSubmitting}
-                            id="progress-repository-url"
-                            name="repositoryUrl"
-                            onChange={(event) =>
-                              onDraftChange({ ...draft, repositoryUrl: event.target.value })
-                            }
-                            placeholder="https://github.com/username/repositori"
-                            type="url"
-                            value={draft.repositoryUrl}
-                          />
-                        </div>
-                        {fieldErrors.repositoryUrl ? (
-                          <p
-                            className="text-xs text-destructive-fg"
-                            id="progress-repository-url-error"
-                          >
-                            {fieldErrors.repositoryUrl}
-                          </p>
-                        ) : null}
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label htmlFor="progress-summary">Ringkasan singkat</Label>
-                        <Textarea
-                          aria-describedby={
-                            fieldErrors.summary ? "progress-summary-error" : undefined
-                          }
-                          aria-invalid={Boolean(fieldErrors.summary)}
-                          disabled={isSubmitting}
-                          id="progress-summary"
-                          name="summary"
-                          onChange={(event) =>
-                            onDraftChange({ ...draft, summary: event.target.value })
-                          }
-                          placeholder="Jelaskan singkat apa yang kamu bangun"
-                          rows={3}
-                          value={draft.summary}
-                        />
-                        {fieldErrors.summary ? (
-                          <p
-                            className="text-xs text-destructive-fg"
-                            id="progress-summary-error"
-                          >
-                            {fieldErrors.summary}
-                          </p>
-                        ) : null}
-                      </div>
-
-                      <div className="flex justify-end">
-                        <Button type="submit" disabled={isSubmitting}>
-                          <Send aria-hidden="true" className="size-4" />
-                          <span>{isSubmitting ? "Mengirim..." : "Kirim karya"}</span>
-                        </Button>
-                      </div>
-                    </form>
-                  </div>
-                ) : null}
               </div>
             </li>
           );
         })}
       </ol>
+
+      {progress.activeStage.canSubmit ? (
+        <div className="mt-5 rounded-xl border border-border bg-card p-3 sm:p-5">
+          {submitBannerError ? (
+            <Alert variant="destructive" className="mb-3">
+              <CircleAlert aria-hidden="true" />
+              <AlertDescription className="text-destructive-fg">
+                {submitBannerError}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          <form className="space-y-3.5" noValidate onSubmit={handleFormSubmit}>
+            <div className="space-y-1.5">
+              <Label htmlFor="progress-repository-url">Tautan repositori</Label>
+              <div className="relative">
+                <Link2
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  aria-describedby={
+                    fieldErrors.repositoryUrl
+                      ? "progress-repository-url-error"
+                      : undefined
+                  }
+                  aria-invalid={Boolean(fieldErrors.repositoryUrl)}
+                  className="h-11 rounded-xl pl-10"
+                  disabled={isSubmitting}
+                  id="progress-repository-url"
+                  name="repositoryUrl"
+                  onChange={(event) =>
+                    onDraftChange({ ...draft, repositoryUrl: event.target.value })
+                  }
+                  placeholder="https://github.com/username/repo"
+                  type="url"
+                  value={draft.repositoryUrl}
+                />
+              </div>
+              {fieldErrors.repositoryUrl ? (
+                <p
+                  className="text-xs text-destructive-fg"
+                  id="progress-repository-url-error"
+                >
+                  {fieldErrors.repositoryUrl}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="progress-summary">Ringkasan singkat</Label>
+              <Textarea
+                className="rounded-xl"
+                aria-describedby={
+                  fieldErrors.summary ? "progress-summary-error" : undefined
+                }
+                aria-invalid={Boolean(fieldErrors.summary)}
+                disabled={isSubmitting}
+                id="progress-summary"
+                name="summary"
+                onChange={(event) =>
+                  onDraftChange({ ...draft, summary: event.target.value })
+                }
+                placeholder="Jelaskan singkat apa yang kamu bangun"
+                rows={3}
+                value={draft.summary}
+              />
+              {fieldErrors.summary ? (
+                <p
+                  className="text-xs text-destructive-fg"
+                  id="progress-summary-error"
+                >
+                  {fieldErrors.summary}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="h-11 w-full rounded-xl px-5 sm:w-auto"
+              >
+                <Send aria-hidden="true" className="size-4" />
+                <span>{isSubmitting ? "Mengirim..." : "Kirim karya"}</span>
+              </Button>
+            </div>
+          </form>
+        </div>
+      ) : null}
     </section>
   );
 }

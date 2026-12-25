@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
+  CheckCircle2,
   CircleAlert,
+  ClipboardCheck,
   ExternalLink,
+  History,
   RefreshCw,
   RotateCcw,
   TriangleAlert,
@@ -108,7 +111,7 @@ function StageCard({ stage }: { stage: StageSummaryItem }) {
 
   if (!stage.isUnlocked && !assessment && !submission) {
     return (
-      <div className="rounded-lg border border-dashed border-border bg-muted/30 px-5 py-4">
+      <div className="rounded-2xl border border-dashed border-border bg-muted/30 px-5 py-4">
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-xs text-muted-foreground">Tahap {stage.order}</p>
@@ -127,7 +130,7 @@ function StageCard({ stage }: { stage: StageSummaryItem }) {
     : null;
 
   return (
-    <Card size="sm">
+    <Card size="sm" className="rounded-2xl">
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -230,7 +233,7 @@ function StageCard({ stage }: { stage: StageSummaryItem }) {
               {assessment.criteriaScores.map((item) => (
                 <li
                   key={item.criterionId}
-                  className="rounded-md border border-border bg-background p-3"
+                  className="rounded-xl border border-border bg-background p-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm font-medium text-foreground">
@@ -276,7 +279,7 @@ function StageCard({ stage }: { stage: StageSummaryItem }) {
             <div className="space-y-2 border-t border-border pt-3 text-xs">
               <p className="text-muted-foreground">{assessment.decisionReason}</p>
               {assessment.qualitativeFeedback && (
-                <div className="rounded-md bg-muted/50 px-3.5 py-2.5 text-foreground/85">
+                <div className="rounded-xl bg-muted/50 px-3.5 py-2.5 text-foreground/85">
                   <p className="text-xs font-medium text-muted-foreground">
                     Umpan balik kandidat
                   </p>
@@ -284,7 +287,7 @@ function StageCard({ stage }: { stage: StageSummaryItem }) {
                 </div>
               )}
               {assessment.notes && (
-                <div className="rounded-md border border-border bg-card px-3.5 py-2.5 text-foreground/85">
+                <div className="rounded-xl border border-border bg-card px-3.5 py-2.5 text-foreground/85">
                   <p className="text-xs font-medium text-muted-foreground">
                     Catatan internal recruiter
                   </p>
@@ -304,7 +307,7 @@ function StageCard({ stage }: { stage: StageSummaryItem }) {
                   href={safeRepoHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-0.5 inline-flex items-start gap-1 break-all text-foreground underline underline-offset-4 hover:text-foreground/80"
+                  className="mt-0.5 inline-flex items-start gap-1 rounded-sm break-all text-brand underline underline-offset-4 outline-none hover:text-brand/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   <span>{submission.repositoryUrl}</span>
                   <ExternalLink aria-hidden="true" className="mt-0.5 size-3 shrink-0" />
@@ -394,6 +397,13 @@ export function ApplicationSummaryView({
   const [isReactivateOpen, setIsReactivateOpen] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
 
+  const assessedStageCount = initialData.stages.filter(
+    (stage) => stage.assessment !== null,
+  ).length;
+  const passedStageCount = initialData.stages.filter(
+    (stage) => stage.assessment?.passed === true,
+  ).length;
+
   const handleRefreshAuditLogs = async () => {
     if (isRefreshingLogs) return;
     setIsRefreshingLogs(true);
@@ -432,8 +442,8 @@ export function ApplicationSummaryView({
 
   return (
     <AppShell role="RECRUITER" userName={recruiterName}>
-      <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
-        <div className="mx-auto max-w-6xl">
+      <main className="min-w-0 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+        <div className="mx-auto w-full max-w-7xl">
           {/* Header & Breadcrumb */}
           <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -443,7 +453,7 @@ export function ApplicationSummaryView({
               >
                 <Link
                   href="/recruiter/assessments"
-                  className="transition-colors hover:text-foreground"
+                  className="rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   Penilaian karya
                 </Link>
@@ -453,7 +463,7 @@ export function ApplicationSummaryView({
                 </span>
               </nav>
 
-              <h1 className="mt-2.5 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 {initialData.candidate.name}
               </h1>
               <p className="mt-1.5 text-sm text-muted-foreground">
@@ -479,6 +489,44 @@ export function ApplicationSummaryView({
             </div>
           </header>
 
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="flex items-start justify-between rounded-2xl border border-border bg-card p-5">
+              <div>
+                <p className="text-sm text-muted-foreground">Tahap dinilai</p>
+                <p className="mt-3 text-3xl font-bold tracking-tight text-foreground tabular-nums">
+                  {assessedStageCount}
+                </p>
+              </div>
+              <div className="flex size-10 items-center justify-center rounded-xl bg-brand-muted text-brand">
+                <ClipboardCheck aria-hidden="true" className="size-5" />
+              </div>
+            </div>
+
+            <div className="flex items-start justify-between rounded-2xl border border-border bg-card p-5">
+              <div>
+                <p className="text-sm text-muted-foreground">Tahap lulus</p>
+                <p className="mt-3 text-3xl font-bold tracking-tight text-foreground tabular-nums">
+                  {passedStageCount}
+                </p>
+              </div>
+              <div className="flex size-10 items-center justify-center rounded-xl bg-success-bg text-success-fg">
+                <CheckCircle2 aria-hidden="true" className="size-5" />
+              </div>
+            </div>
+
+            <div className="flex items-start justify-between rounded-2xl border border-border bg-card p-5">
+              <div>
+                <p className="text-sm text-muted-foreground">Audit log</p>
+                <p className="mt-3 text-3xl font-bold tracking-tight text-foreground tabular-nums">
+                  {auditLogs.length}
+                </p>
+              </div>
+              <div className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                <History aria-hidden="true" className="size-5" />
+              </div>
+            </div>
+          </div>
+
           {statusFeedback && (
             <Alert variant="success" role="status" className="mt-5 pr-14">
               <AlertDescription className="text-success-fg">
@@ -498,10 +546,10 @@ export function ApplicationSummaryView({
           )}
 
           {/* Konten Utama: Hasil per tahap + Audit log */}
-          <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
             {/* Kolom Kiri: Hasil per tahap */}
             <section className="space-y-4 lg:col-span-7">
-              <h2 className="text-sm font-semibold text-foreground">Hasil per tahap</h2>
+              <h2 className="text-base font-semibold text-foreground">Hasil per tahap</h2>
               <div className="space-y-3">
                 {initialData.stages.map((stage) => (
                   <StageCard key={stage.id} stage={stage} />
@@ -512,13 +560,13 @@ export function ApplicationSummaryView({
             {/* Kolom Kanan: Audit log */}
             <section className="lg:col-span-5">
               <div className="mb-4 flex items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold text-foreground">Audit log</h2>
+                <h2 className="text-base font-semibold text-foreground">Audit log</h2>
                 <Button
                   type="button"
                   variant="ghost"
                   onClick={() => void handleRefreshAuditLogs()}
                   disabled={isRefreshingLogs}
-                  className="h-10 sm:h-9"
+                  className="h-10"
                 >
                   <RefreshCw
                     aria-hidden="true"
@@ -528,7 +576,7 @@ export function ApplicationSummaryView({
                 </Button>
               </div>
 
-              <Card>
+              <Card className="rounded-2xl">
                 <CardContent>
                   {logsError && (
                     <Alert variant="destructive" className="mb-3">
@@ -538,7 +586,7 @@ export function ApplicationSummaryView({
                         <button
                           type="button"
                           onClick={() => void handleRefreshAuditLogs()}
-                          className="shrink-0 font-semibold underline underline-offset-2"
+                          className="shrink-0 rounded-sm font-semibold underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                         >
                           Coba lagi
                         </button>
