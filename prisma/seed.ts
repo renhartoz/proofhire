@@ -581,7 +581,7 @@ async function main() {
           "Jalankan migration pada database kosong",
         ],
         sourceReadmeFetched: true,
-        modelUsed: "gemini-2.5-flash",
+        modelUsed: "gemini-flash-lite-latest",
         generatedAt: DATES.day1Later,
       },
       create: {
@@ -598,7 +598,7 @@ async function main() {
           "Jalankan migration pada database kosong",
         ],
         sourceReadmeFetched: true,
-        modelUsed: "gemini-2.5-flash",
+        modelUsed: "gemini-flash-lite-latest",
         generatedAt: DATES.day1Later,
       },
     });

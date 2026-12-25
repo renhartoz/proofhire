@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "9c1f7b2e-4a5d-4e8b-9f30-1234567890ab",
-    "name": "ProofHire — M2 Fitur 1: Multi-Stage Challenges & Rubric Lock",
-    "description": "Koleksi Postman (v2.1) untuk Fitur 1 Milestone 2 ProofHire: tantangan multi-stage, visibilitas daftar/detail menurut role, dan kunci rubrik.\n\nCara pakai:\n1. Jalankan dev server (`npm run dev`) dan seed database demo (`npm run db:seed`).\n2. Pastikan variabel `baseUrl` sesuai (default `http://localhost:3000`).\n3. Jalankan koleksi berurutan (Collection Runner) agar cookie sesi HttpOnly tersimpan otomatis dan variabel `challengeId`, `stage1Id`, `stage2Id`, `stage3Id` terisi.\n4. Prasyarat request `PATCH rubric — stage terkunci (409)`: set `is_rubric_locked = true` pada stage target (`<stage2Id>`) di database sebelum request ini dijalankan, misalnya:\n   `UPDATE stages SET is_rubric_locked = true WHERE id = '<stage2Id>';`\n   atau lewat penilaian pertama pada fitur penilaian. Tanpa prasyarat itu endpoint akan mengembalikan 200 dan mengganti rubrik.\n\nAkun yang dipakai hanya akun demo fiktif dari seed publik (`prisma/seed.ts`). Tidak ada token/secret nyata yang disimpan di koleksi ini.",
+    "name": "ProofHire — Milestone 2 API Collection (Fitur 1–4)",
+    "description": "Koleksi Postman (v2.1) terpadu untuk seluruh endpoint Milestone 2 ProofHire: Fitur 1 (tantangan multi-stage & kunci rubrik), Fitur 2 (lamaran, kiriman tahap aktif, progress tracker), Fitur 3 (penilaian & kelulusan, audit log, reaktivasi), dan Fitur 4 (ringkasan AI & fallback).\n\nCara pakai:\n1. Pastikan database sudah dimigrasi dan di-seed (`npm run db:seed`), lalu jalankan dev server (`npm run dev`).\n2. Atur variabel `baseUrl` (default `http://localhost:3000`).\n3. Jalankan seluruh koleksi berurutan (Postman Collection Runner / Newman) agar cookie sesi HttpOnly `proofhire_token` dan variabel ID tersimpan otomatis.\n4. Koleksi berpindah akun secara eksplisit dengan `POST /api/auth/logout` sebelum login akun berikutnya: recruiter → candidate1 → candidate2 → recruiter → candidate1 (tahap 2) → recruiter → candidate1 (Final) → recruiter → Fitur 4. Cookie jar Postman bersifat per-host; mengubah `baseUrl` memerlukan run baru.\n5. Skenario Fitur 3 memakai tantangan F1 yang baru dibuat dan rubrik tahap 1 hasil PATCH (bobot 50/25/25, minScore 3/2/3; criterion ID s1c1Id..s1c3Id). Pengujian `409 RUBRIC_LOCKED` dijalankan setelah penilaian tahap 2 mengunci rubrik tahap tersebut — tanpa intervensi SQL manual.\n6. Uji `403` lintas kandidat dan `400 INVALID_STATUS_TRANSITION` memakai data seed fiktif (lamaran GUGUR candidate2: `a0000000-0000-4000-8000-000000000302`). Uji cache AI memakai kiriman seed `a0000000-0000-4000-8000-000000000401`.\n7. Seed bersifat idempoten (upsert) dan tidak menghapus baris buatan runner; jalankan ulang seed/reset database lokal sebelum full run berikutnya. Full run pada production bersifat one-shot.\n\nHygiene: tidak ada password/JWT/API key hardcoded di request/header; kredensial hanya berupa variabel koleksi berisi akun demo fiktif dari `prisma/seed.ts` yang terdokumentasi publik di README. Tidak ada token atau secret nyata yang disimpan di koleksi ini.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -22,12 +22,32 @@
       "type": "string"
     },
     {
+      "key": "recruiter2Email",
+      "value": "recruiter2@proofhire.test",
+      "type": "string"
+    },
+    {
+      "key": "recruiter2Password",
+      "value": "Recruiter123!",
+      "type": "string"
+    },
+    {
       "key": "candidateEmail",
       "value": "candidate@proofhire.test",
       "type": "string"
     },
     {
       "key": "candidatePassword",
+      "value": "Candidate123!",
+      "type": "string"
+    },
+    {
+      "key": "candidate2Email",
+      "value": "candidate2@proofhire.test",
+      "type": "string"
+    },
+    {
+      "key": "candidate2Password",
       "value": "Candidate123!",
       "type": "string"
     },
@@ -50,11 +70,97 @@
       "key": "stage3Id",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "s1c1Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "s1c2Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "s1c3Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "s2c1Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "s2c2Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "s3c1Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "s3c2Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lockedStageCriteriaBefore",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "applicationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "applicationId2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "candidate2Stage1SubId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "stage1SubId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "stage2SubId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "stage3SubId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "seedSubmissionId",
+      "value": "a0000000-0000-4000-8000-000000000401",
+      "type": "string"
+    },
+    {
+      "key": "seedGugurApplicationId",
+      "value": "a0000000-0000-4000-8000-000000000302",
+      "type": "string"
+    },
+    {
+      "key": "reactivationAuditLogId",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
     {
-      "name": "1. Auth — Recruiter",
+      "name": "01 — Auth Recruiter & Fitur 1 Challenges (Recruiter)",
+      "description": "Login recruiter demo, buat tantangan multi-stage, list/detail recruiter, validasi bobot, dan PATCH rubrik tahap 1 (unlocked) dengan bobot 50/25/25. Criterion ID hasil PATCH disimpan untuk penilaian Fitur 3. Pengujian 409 RUBRIC_LOCKED dijalankan setelah penilaian tahap 2 di folder Fitur 3 (tahap terkunci otomatis oleh penilaian pertama).",
       "item": [
         {
           "name": "Login recruiter (akun demo)",
@@ -66,7 +172,7 @@
                 "exec": [
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.test(\"envelope sukses dan role RECRUITER\", () => {",
+                  "pm.test(\"envelope sukses dan role sesuai\", () => {",
                   "  pm.expect(body.success).to.eql(true);",
                   "  pm.expect(body.data.user.role).to.eql(\"RECRUITER\");",
                   "});"
@@ -82,6 +188,7 @@
                 "value": "application/json"
               }
             ],
+            "url": "{{baseUrl}}/api/auth/login",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{recruiterEmail}}\",\n  \"password\": \"{{recruiterPassword}}\"\n}",
@@ -91,16 +198,10 @@
                 }
               }
             },
-            "url": "{{baseUrl}}/api/auth/login",
-            "description": "Login memakai akun demo publik recruiter@proofhire.test. Respons menyetel cookie HttpOnly `proofhire_token`; Postman menyimpan cookie otomatis untuk request berikutnya."
+            "description": "Login memakai akun demo fiktif dari seed publik. Cookie HttpOnly proofhire_token tersimpan otomatis di cookie jar Postman untuk request berikutnya."
           },
           "response": []
-        }
-      ]
-    },
-    {
-      "name": "2. Fitur 1 — Challenges (Recruiter)",
-      "item": [
+        },
         {
           "name": "Create multi-stage challenge (3 tahap)",
           "event": [
@@ -121,7 +222,6 @@
                   "  challenge.stages.forEach((stage) => {",
                   "    pm.expect(stage.passThreshold).to.be.a(\"number\");",
                   "    pm.expect(stage.isRubricLocked).to.be.a(\"boolean\");",
-                  "    pm.expect(stage.criteria).to.be.an(\"array\").that.is.not.empty;",
                   "    stage.criteria.forEach((criterion) => {",
                   "      pm.expect(Number.isInteger(criterion.minScore)).to.eql(true);",
                   "      pm.expect(criterion.minScore).to.be.within(1, 5);",
@@ -138,6 +238,10 @@
                   "pm.collectionVariables.set(\"stage1Id\", challenge.stages[0].id);",
                   "pm.collectionVariables.set(\"stage2Id\", challenge.stages[1].id);",
                   "pm.collectionVariables.set(\"stage3Id\", challenge.stages[2].id);",
+                  "pm.collectionVariables.set(\"s2c1Id\", challenge.stages[1].criteria[0].id);",
+                  "pm.collectionVariables.set(\"s2c2Id\", challenge.stages[1].criteria[1].id);",
+                  "pm.collectionVariables.set(\"s3c1Id\", challenge.stages[2].criteria[0].id);",
+                  "pm.collectionVariables.set(\"s3c2Id\", challenge.stages[2].criteria[1].id);",
                   "pm.collectionVariables.set(\"lockedStageCriteriaBefore\", JSON.stringify(challenge.stages[1].criteria.map((c) => ({ name: c.name, weight: c.weight, minScore: c.minScore }))));"
                 ]
               }
@@ -151,17 +255,17 @@
                 "value": "application/json"
               }
             ],
+            "url": "{{baseUrl}}/api/challenges",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Full-Stack Engineer Challenge (Postman Demo)\",\n  \"position\": \"Full-Stack Engineer\",\n  \"description\": \"Tantangan demo multi-stage untuk memverifikasi Fitur 1 M2: tahapan berurutan, ambang lulus, rubrik berbobot, dan nilai minimum dimensi.\",\n  \"stages\": [\n    {\n      \"name\": \"Penyaringan\",\n      \"instructions\": \"Kerjakan studi kasus singkat dan unggah tautan repositori beserta ringkasan pendekatan Anda.\",\n      \"passThreshold\": 70,\n      \"criteria\": [\n        {\n          \"name\": \"Kualitas Kode\",\n          \"description\": \"Kebersihan, keterbacaan, dan konsistensi kode.\",\n          \"weight\": 40,\n          \"minScore\": 3\n        },\n        {\n          \"name\": \"Dokumentasi\",\n          \"description\": \"Kejelasan README dan catatan keputusan teknis.\",\n          \"weight\": 30,\n          \"minScore\": 2\n        },\n        {\n          \"name\": \"Fungsionalitas\",\n          \"description\": \"Kesesuaian hasil dengan kebutuhan studi kasus.\",\n          \"weight\": 30,\n          \"minScore\": 3\n        }\n      ]\n    },\n    {\n      \"name\": \"Teknis\",\n      \"instructions\": \"Bangun endpoint REST sesuai spesifikasi dan sertakan pengujian untuk kasus batas utama.\",\n      \"passThreshold\": 75,\n      \"criteria\": [\n        {\n          \"name\": \"Arsitektur API\",\n          \"description\": \"Pemisahan lapisan dan konsistensi kontrak API.\",\n          \"weight\": 50,\n          \"minScore\": 3\n        },\n        {\n          \"name\": \"Pengujian & Edge Case\",\n          \"description\": \"Cakupan pengujian dan penanganan kasus batas.\",\n          \"weight\": 50,\n          \"minScore\": 3\n        }\n      ]\n    },\n    {\n      \"name\": \"Final\",\n      \"instructions\": \"Presentasikan desain sistem end-to-end dan jelaskan trade-off utama yang Anda ambil.\",\n      \"passThreshold\": 80,\n      \"criteria\": [\n        {\n          \"name\": \"Desain Sistem\",\n          \"description\": \"Kedalaman analisis arsitektur dan skalabilitas.\",\n          \"weight\": 60,\n          \"minScore\": 4\n        },\n        {\n          \"name\": \"Presentasi & Kejelasan\",\n          \"description\": \"Kejelasan komunikasi keputusan teknis.\",\n          \"weight\": 40,\n          \"minScore\": 3\n        }\n      ]\n    }\n  ]\n}",
+              "raw": "{\n  \"title\": \"Full-Stack Engineer Challenge (Postman E2E)\",\n  \"position\": \"Full-Stack Engineer\",\n  \"description\": \"Tantangan demo multi-stage untuk memverifikasi Fitur 1–4 Milestone 2 ProofHire secara berurutan.\",\n  \"stages\": [\n    {\n      \"name\": \"Penyaringan\",\n      \"instructions\": \"Kerjakan studi kasus singkat dan unggah tautan repositori beserta ringkasan pendekatan Anda.\",\n      \"passThreshold\": 70,\n      \"criteria\": [\n        {\n          \"name\": \"Kualitas Kode\",\n          \"description\": \"Kebersihan, keterbacaan, dan konsistensi kode.\",\n          \"weight\": 40,\n          \"minScore\": 3\n        },\n        {\n          \"name\": \"Dokumentasi\",\n          \"description\": \"Kejelasan README dan catatan keputusan teknis.\",\n          \"weight\": 30,\n          \"minScore\": 2\n        },\n        {\n          \"name\": \"Fungsionalitas\",\n          \"description\": \"Kesesuaian hasil dengan kebutuhan studi kasus.\",\n          \"weight\": 30,\n          \"minScore\": 3\n        }\n      ]\n    },\n    {\n      \"name\": \"Teknis\",\n      \"instructions\": \"Bangun endpoint REST sesuai spesifikasi dan sertakan pengujian untuk kasus batas utama.\",\n      \"passThreshold\": 75,\n      \"criteria\": [\n        {\n          \"name\": \"Arsitektur API\",\n          \"description\": \"Pemisahan lapisan dan konsistensi kontrak API.\",\n          \"weight\": 50,\n          \"minScore\": 3\n        },\n        {\n          \"name\": \"Pengujian & Edge Case\",\n          \"description\": \"Cakupan pengujian dan penanganan kasus batas.\",\n          \"weight\": 50,\n          \"minScore\": 3\n        }\n      ]\n    },\n    {\n      \"name\": \"Final\",\n      \"instructions\": \"Presentasikan desain sistem end-to-end dan jelaskan trade-off utama yang Anda ambil.\",\n      \"passThreshold\": 80,\n      \"criteria\": [\n        {\n          \"name\": \"Desain Sistem\",\n          \"description\": \"Kedalaman analisis arsitektur dan skalabilitas.\",\n          \"weight\": 60,\n          \"minScore\": 4\n        },\n        {\n          \"name\": \"Presentasi & Kejelasan\",\n          \"description\": \"Kejelasan komunikasi keputusan teknis.\",\n          \"weight\": 40,\n          \"minScore\": 3\n        }\n      ]\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "url": "{{baseUrl}}/api/challenges",
-            "description": "Membuat tantangan 3 tahap valid (total bobot tiap tahap 100%, passThreshold 0–100, minScore 1–5). Server memberi `order` 1..3 sesuai urutan array dan menyimpan challenge + stages + criteria dalam satu transaksi. ID tahap disimpan ke variabel koleksi untuk request berikutnya."
+            "description": "Membuat tantangan 3 tahap valid (bobot 100% per tahap, passThreshold 0–100, minScore 1–5). Server memberi order 1..3 dan menyimpan semuanya dalam satu transaksi atomik. ID tahap, kriteria tahap 2/3, dan snapshot kriteria tahap 2 disimpan ke variabel koleksi."
           },
           "response": []
         },
@@ -191,6 +295,7 @@
                 "value": "application/json"
               }
             ],
+            "url": "{{baseUrl}}/api/challenges",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"Challenge Bobot Tidak Valid (Postman Demo)\",\n  \"position\": \"Backend Engineer\",\n  \"description\": \"Contoh request tidak valid: total bobot tahap kedua hanya 90%, harus ditolak 400 tanpa data parsial.\",\n  \"stages\": [\n    {\n      \"name\": \"Penyaringan\",\n      \"instructions\": \"Instruksi tahap pertama yang valid untuk pengujian validasi.\",\n      \"passThreshold\": 70,\n      \"criteria\": [\n        {\n          \"name\": \"Kualitas Kode\",\n          \"weight\": 50,\n          \"minScore\": 3\n        },\n        {\n          \"name\": \"Dokumentasi\",\n          \"weight\": 50,\n          \"minScore\": 2\n        }\n      ]\n    },\n    {\n      \"name\": \"Teknis\",\n      \"instructions\": \"Instruksi tahap kedua dengan total bobot yang sengaja salah.\",\n      \"passThreshold\": 75,\n      \"criteria\": [\n        {\n          \"name\": \"Arsitektur API\",\n          \"weight\": 50,\n          \"minScore\": 3\n        },\n        {\n          \"name\": \"Pengujian\",\n          \"weight\": 40,\n          \"minScore\": 3\n        }\n      ]\n    }\n  ]\n}",
@@ -200,8 +305,7 @@
                 }
               }
             },
-            "url": "{{baseUrl}}/api/challenges",
-            "description": "Contoh validasi: tahap kedua total bobot 90%. Harus ditolak 400 VALIDATION_ERROR dan tidak meninggalkan challenge/stage/criteria parsial (transaksi atomik)."
+            "description": "Validasi total bobot per tahap: tahap kedua 90% harus ditolak 400 VALIDATION_ERROR tanpa data parsial (transaksi atomik)."
           },
           "response": []
         },
@@ -217,7 +321,7 @@
                   "const body = pm.response.json();",
                   "pm.test(\"daftar memuat challenge yang baru dibuat\", () => {",
                   "  const id = pm.collectionVariables.get(\"challengeId\");",
-                  "  pm.expect(id).to.be.a('string').and.not.empty;",
+                  "  pm.expect(id).to.be.a(\"string\").and.not.empty;",
                   "  const ids = body.data.challenges.map((item) => item.id);",
                   "  pm.expect(ids).to.include(id);",
                   "});",
@@ -239,7 +343,7 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/challenges",
-            "description": "Recruiter hanya melihat tantangan miliknya, lengkap dengan `stages`, `criteria`, `passThreshold` (number), `isRubricLocked`, `minScore`, dan `applicationCount`."
+            "description": "Recruiter hanya melihat tantangan miliknya, lengkap dengan stages, criteria, passThreshold number, isRubricLocked, minScore, dan applicationCount."
           },
           "response": []
         },
@@ -254,14 +358,14 @@
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
                   "const challenge = pm.response.json().data.challenge;",
                   "pm.test(\"detail recruiter memuat rubrik dan flag kunci\", () => {",
-                  "  pm.expect(challenge.stages).to.be.an('array').with.lengthOf(3);",
+                  "  pm.expect(challenge.stages).to.be.an(\"array\").with.lengthOf(3);",
                   "  challenge.stages.forEach((stage) => {",
                   "    pm.expect(stage.passThreshold).to.be.a(\"number\");",
                   "    pm.expect(stage.isRubricLocked).to.be.a(\"boolean\");",
                   "    pm.expect(stage.criteria).to.be.an(\"array\").that.is.not.empty;",
                   "    stage.criteria.forEach((criterion) => {",
-                  "      pm.expect(criterion).to.have.property('weight');",
-                  "      pm.expect(criterion).to.have.property('minScore');",
+                  "      pm.expect(criterion).to.have.property(\"weight\");",
+                  "      pm.expect(criterion).to.have.property(\"minScore\");",
                   "    });",
                   "  });",
                   "});"
@@ -273,12 +377,12 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/challenges/{{challengeId}}",
-            "description": "Recruiter pemilik melihat detail lengkap: `stages[].criteria[]`, `passThreshold`, `isRubricLocked`, `minScore`, serta daftar `applications` beserta submissions/assessment. Bukan pemilik → 403, tidak ada → 404."
+            "description": "Recruiter pemilik melihat detail lengkap: stages[].criteria[], passThreshold, isRubricLocked, minScore, serta daftar applications beserta submissions/assessment."
           },
           "response": []
         },
         {
-          "name": "PATCH rubric — stage unlocked (expect 200)",
+          "name": "PATCH rubric — stage1 unlocked (expect 200; bobot 50/25/25)",
           "event": [
             {
               "listen": "test",
@@ -287,22 +391,27 @@
                 "exec": [
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
                   "const stage = pm.response.json().data.stage;",
-                  "pm.test(\"kriteria diganti dan total bobot 100\", () => {",
-                  "  pm.expect(stage.criteria).to.be.an('array').with.lengthOf(3);",
+                  "pm.test(\"kriteria diganti dengan bobot 50/25/25 dan total 100\", () => {",
+                  "  pm.expect(stage.criteria).to.be.an(\"array\").with.lengthOf(3);",
                   "  const total = stage.criteria.reduce((sum, c) => sum + c.weight, 0);",
                   "  pm.expect(total).to.eql(100);",
+                  "  pm.expect(stage.criteria.map((c) => c.weight)).to.eql([50, 25, 25]);",
                   "});",
-                  "pm.test(\"order tahap tidak berubah\", () => {",
+                  "pm.test(\"order, nama, dan passThreshold tahap tidak berubah\", () => {",
                   "  pm.expect(stage.order).to.eql(1);",
-                  "  pm.expect(stage.name).to.eql('Penyaringan');",
+                  "  pm.expect(stage.name).to.eql(\"Penyaringan\");",
+                  "  pm.expect(stage.passThreshold).to.eql(70);",
                   "});",
-                  "pm.test(\"passThreshold tetap number dan minScore integer\", () => {",
+                  "pm.test(\"passThreshold number dan minScore integer 1..5\", () => {",
                   "  pm.expect(stage.passThreshold).to.be.a(\"number\");",
                   "  stage.criteria.forEach((c) => {",
                   "    pm.expect(Number.isInteger(c.minScore)).to.eql(true);",
                   "    pm.expect(c.minScore).to.be.within(1, 5);",
                   "  });",
-                  "});"
+                  "});",
+                  "pm.collectionVariables.set(\"s1c1Id\", stage.criteria[0].id);",
+                  "pm.collectionVariables.set(\"s1c2Id\", stage.criteria[1].id);",
+                  "pm.collectionVariables.set(\"s1c3Id\", stage.criteria[2].id);"
                 ]
               }
             }
@@ -315,6 +424,7 @@
                 "value": "application/json"
               }
             ],
+            "url": "{{baseUrl}}/api/challenges/{{challengeId}}/stages/{{stage1Id}}/rubric",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"criteria\": [\n    {\n      \"name\": \"Kualitas Kode\",\n      \"description\": \"Kebersihan dan keterbacaan kode.\",\n      \"weight\": 50,\n      \"minScore\": 3\n    },\n    {\n      \"name\": \"Dokumentasi\",\n      \"description\": \"Kejelasan dokumentasi teknis.\",\n      \"weight\": 25,\n      \"minScore\": 2\n    },\n    {\n      \"name\": \"Fungsionalitas\",\n      \"description\": \"Kesesuaian hasil dengan kebutuhan.\",\n      \"weight\": 25,\n      \"minScore\": 3\n    }\n  ]\n}",
@@ -324,87 +434,18 @@
                 }
               }
             },
-            "url": "{{baseUrl}}/api/challenges/{{challengeId}}/stages/{{stage1Id}}/rubric",
-            "description": "Mengganti seluruh criteria tahap 1 selama `isRubricLocked = false`. Body wajib berisi `criteria[]` dengan total bobot tepat 100%. Endpoint tidak pernah mengubah `order`, `name`, `instructions`, atau `passThreshold` tahap."
-          },
-          "response": []
-        },
-        {
-          "name": "PATCH rubric — stage locked (expect 409 RUBRIC_LOCKED)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
-                  "const body = pm.response.json();",
-                  "pm.test(\"kode error RUBRIC_LOCKED\", () => {",
-                  "  pm.expect(body.success).to.eql(false);",
-                  "  pm.expect(body.error.code).to.eql(\"RUBRIC_LOCKED\");",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"criteria\": [\n    {\n      \"name\": \"Arsitektur API\",\n      \"description\": \"Pemisahan lapisan dan kontrak API.\",\n      \"weight\": 60,\n      \"minScore\": 3\n    },\n    {\n      \"name\": \"Pengujian & Edge Case\",\n      \"description\": \"Cakupan pengujian kasus batas.\",\n      \"weight\": 40,\n      \"minScore\": 3\n    }\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": "{{baseUrl}}/api/challenges/{{challengeId}}/stages/{{stage2Id}}/rubric",
-            "description": "PRASYARAT: stage target (`{{stage2Id}}`, tahap \"Teknis\") harus sudah `isRubricLocked = true` di database (mis. `UPDATE stages SET is_rubric_locked = true WHERE id = '<stage2Id>';` atau setelah penilaian pertama). Body tetap valid (total bobot 100%) agar lolos validasi Zod dan mencapai pemeriksaan kunci. Respons yang diharapkan: 409 `RUBRIC_LOCKED` tanpa perubahan criteria di DB."
-          },
-          "response": []
-        },
-        {
-          "name": "Detail recruiter — verifikasi rubrik terkunci tidak berubah",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
-                  "const challenge = pm.response.json().data.challenge;",
-                  "pm.test(\"criteria tahap terkunci identik dengan sebelum PATCH ditolak\", () => {",
-                  "  const stage2 = challenge.stages.find((s) => s.order === 2);",
-                  "  pm.expect(stage2).to.exist;",
-                  "  pm.expect(stage2.isRubricLocked).to.eql(true);",
-                  "  const current = JSON.stringify(stage2.criteria.map((c) => ({ name: c.name, weight: c.weight, minScore: c.minScore })));",
-                  "  pm.expect(current).to.eql(pm.collectionVariables.get(\"lockedStageCriteriaBefore\"));",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/api/challenges/{{challengeId}}",
-            "description": "Memastikan PATCH yang ditolak 409 tidak mengubah criteria tahap terkunci. Jalankan setelah request PATCH stage locked."
+            "description": "Mengganti seluruh criteria tahap 1 selama isRubricLocked=false. Body wajib total bobot 100%. Endpoint tidak mengubah order/name/instructions/passThreshold. Criterion ID baru disimpan (s1c1Id..s1c3Id) untuk penilaian Fitur 3; jangan memakai ID dari saat create."
           },
           "response": []
         }
       ]
     },
     {
-      "name": "3. Auth — Candidate",
+      "name": "02 — Fitur 2 Candidate: Apply, Submissions & Progress",
+      "description": "Login kandidat, daftar/detail tantangan tanpa kebocoran rubrik, lamaran (apply), progress tracker (tanpa skor/bobot/ambang), kirim karya tahap aktif, kasus STAGE_NOT_ACTIVE, duplikat, INVALID_STATUS_TRANSITION pada lamaran GUGUR seed, serta batas akses lintas kandidat 403. Kandidat 2 juga melamar dan mengirim karya pada tantangan F1 sebagai bahan skenario GUGUR di Fitur 3.",
       "item": [
         {
-          "name": "Logout (ganti akun)",
+          "name": "Logout recruiter",
           "event": [
             {
               "listen": "test",
@@ -421,12 +462,12 @@
             "method": "POST",
             "header": [],
             "url": "{{baseUrl}}/api/auth/logout",
-            "description": "Menghapus cookie sesi recruiter agar pengujian berpindah akun ke kandidat berjalan bersih."
+            "description": "Menghapus cookie sesi agar perpindahan akun berjalan bersih."
           },
           "response": []
         },
         {
-          "name": "Login candidate (akun demo)",
+          "name": "Login candidate1",
           "event": [
             {
               "listen": "test",
@@ -435,7 +476,7 @@
                 "exec": [
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.test(\"envelope sukses dan role CANDIDATE\", () => {",
+                  "pm.test(\"envelope sukses dan role sesuai\", () => {",
                   "  pm.expect(body.success).to.eql(true);",
                   "  pm.expect(body.data.user.role).to.eql(\"CANDIDATE\");",
                   "});"
@@ -451,6 +492,7 @@
                 "value": "application/json"
               }
             ],
+            "url": "{{baseUrl}}/api/auth/login",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{candidateEmail}}\",\n  \"password\": \"{{candidatePassword}}\"\n}",
@@ -460,18 +502,12 @@
                 }
               }
             },
-            "url": "{{baseUrl}}/api/auth/login",
-            "description": "Login memakai akun demo publik candidate@proofhire.test. Cookie sesi kandidat menggantikan cookie recruiter."
+            "description": "Login memakai akun demo fiktif dari seed publik. Cookie HttpOnly proofhire_token tersimpan otomatis di cookie jar Postman untuk request berikutnya."
           },
           "response": []
-        }
-      ]
-    },
-    {
-      "name": "4. Fitur 1 — Challenges (Candidate)",
-      "item": [
+        },
         {
-          "name": "List challenges (candidate) — tanpa rubrik/ambang/skor",
+          "name": "List challenges (candidate) — zero leakage",
           "event": [
             {
               "listen": "test",
@@ -485,7 +521,7 @@
                   "  pm.expect(body.success).to.eql(true);",
                   "  pm.expect(body.data.challenges).to.be.an('array');",
                   "});",
-                  "[\"criteria\", \"passThreshold\", \"minScore\", \"isRubricLocked\", \"scores\"].forEach((key) => {",
+                  "[\"criteria\", \"passThreshold\", \"minScore\", \"isRubricLocked\", \"scores\", \"totalScore\", \"assessment\"].forEach((key) => {",
                   "  pm.test(`tidak memuat field ${key}`, () => {",
                   "    pm.expect(raw).to.not.include(`\"${key}\"`);",
                   "  });",
@@ -507,12 +543,12 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/challenges",
-            "description": "Kandidat melihat semua tantangan dengan `myApplication` miliknya saja. Respons tidak boleh memuat `criteria`, `passThreshold`, `minScore`, `isRubricLocked`, maupun skor/assessment (termasuk pada payload nested)."
+            "description": "Kandidat melihat semua tantangan dengan myApplication miliknya saja. Respons tidak boleh memuat criteria, passThreshold, minScore, isRubricLocked, maupun skor/assessment (termasuk payload nested)."
           },
           "response": []
         },
         {
-          "name": "Detail challenge (candidate) — tanpa rubrik/ambang/skor",
+          "name": "Detail challenge (candidate) — zero leakage",
           "event": [
             {
               "listen": "test",
@@ -524,10 +560,10 @@
                   "const challenge = body.data.challenge;",
                   "const raw = pm.response.text();",
                   "pm.test(\"detail kandidat memuat stages dan myApplication\", () => {",
-                  "  pm.expect(challenge.stages).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(challenge.stages).to.be.an(\"array\").that.is.not.empty;",
                   "  pm.expect(challenge).to.have.property('myApplication');",
                   "});",
-                  "[\"criteria\", \"passThreshold\", \"minScore\", \"isRubricLocked\", \"scores\"].forEach((key) => {",
+                  "[\"criteria\", \"passThreshold\", \"minScore\", \"isRubricLocked\", \"scores\", \"totalScore\", \"assessment\"].forEach((key) => {",
                   "  pm.test(`tidak memuat field ${key}`, () => {",
                   "    pm.expect(raw).to.not.include(`\"${key}\"`);",
                   "  });",
@@ -547,7 +583,1588 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/challenges/{{challengeId}}",
-            "description": "Detail tantangan untuk kandidat: aman tanpa `criteria`, `passThreshold`, `minScore`, `isRubricLocked`, atau skor. Kandidat hanya melihat lamaran dan submissions miliknya sendiri."
+            "description": "Detail tantangan untuk kandidat: aman tanpa criteria, passThreshold, minScore, isRubricLocked, atau skor. Kandidat hanya melihat lamaran dan submissions miliknya sendiri."
+          },
+          "response": []
+        },
+        {
+          "name": "Lamar Tantangan F1 (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Application BERJALAN dengan currentStageId tahap 1\", () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.status).to.eql('BERJALAN');",
+                  "  pm.expect(json.data.id).to.be.a('string').and.not.empty;",
+                  "  pm.expect(json.data.currentStageId).to.eql(pm.collectionVariables.get('stage1Id'));",
+                  "});",
+                  "pm.collectionVariables.set('applicationId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/challenges/{{challengeId}}/apply",
+            "description": "Membuat Application(BERJALAN, currentStageId=tahap 1) + ApplicationStage(BELUM_KIRIM) dalam satu transaksi. applicationId disimpan untuk request berikutnya."
+          },
+          "response": []
+        },
+        {
+          "name": "Lamar Ulang Tantangan (409 CONFLICT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409 Conflict\", () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"kode error CONFLICT\", () => {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.error.code).to.eql('CONFLICT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/challenges/{{challengeId}}/apply",
+            "description": "Unique (challengeId, candidateId) mencegah lamaran ganda."
+          },
+          "response": []
+        },
+        {
+          "name": "Progress Tracker oleh Pemilik (200) — zero leakage",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Struktur progress tracker valid\", () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.application).to.have.property('status');",
+                  "  pm.expect(json.data.position).to.have.keys(['current', 'total']);",
+                  "  pm.expect(json.data.activeStage).to.have.property('canSubmit');",
+                  "  pm.expect(json.data.stages).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Tidak membocorkan field sensitif rubrik/skor\", () => {",
+                  "  const raw = pm.response.text();",
+                  "  const forbidden = ['score', 'weight', 'passThreshold', 'minScore', 'notes', 'decisionReason'];",
+                  "  forbidden.forEach(function (word) {",
+                  "    pm.expect(raw).to.not.include('\"' + word + '\"');",
+                  "  });",
+                  "});",
+                  "pm.test(\"tahap aktif adalah tahap 1\", () => {",
+                  "  pm.expect(json.data.activeStage.id).to.eql(pm.collectionVariables.get('stage1Id'));",
+                  "  pm.expect(json.data.activeStage.canSubmit).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/applications/{{applicationId}}/progress",
+            "description": "Progress tracker kandidat: status, posisi, activeStage.canSubmit, daftar tahap dengan label SELESAI/AKTIF/TERKUNCI, dan feedback kualitatif tanpa skor/bobot/ambang/catatan."
+          },
+          "response": []
+        },
+        {
+          "name": "Kirim Karya stageId Bukan Tahap Aktif (400 STAGE_NOT_ACTIVE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"kode error STAGE_NOT_ACTIVE\", () => {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.error.code).to.eql('STAGE_NOT_ACTIVE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/applications/{{applicationId}}/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repositoryUrl\": \"https://github.com/contoh/proofhire-submission\",\n  \"summary\": \"Implementasi solusi tahap aktif dengan validasi Zod, transaksi Prisma, dan unit test untuk alur seleksi.\",\n  \"stageId\": \"{{stage2Id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Mengirim stageId tahap 2 saat tahap aktif adalah tahap 1 harus ditolak 400 STAGE_NOT_ACTIVE."
+          },
+          "response": []
+        },
+        {
+          "name": "Kirim Karya Tahap 1 Aktif (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Submission berhasil dibuat\", () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.applicationId).to.eql(pm.collectionVariables.get('applicationId'));",
+                  "  pm.expect(json.data.repositoryUrl).to.be.a('string');",
+                  "  pm.expect(json.data.submittedAt).to.be.a('string');",
+                  "  pm.expect(json.data.id).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set('stage1SubId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/applications/{{applicationId}}/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repositoryUrl\": \"https://github.com/contoh/proofhire-submission\",\n  \"summary\": \"Implementasi solusi tahap aktif dengan validasi Zod, transaksi Prisma, dan unit test untuk alur seleksi.\",\n  \"stageId\": \"{{stage1Id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Karya tahap aktif tersimpan; ApplicationStage berubah menjadi MENUNGGU_PENILAIAN dalam transaksi yang sama. stage1SubId disimpan untuk penilaian."
+          },
+          "response": []
+        },
+        {
+          "name": "Kirim Ulang Karya pada Tahap Sama (409 CONFLICT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409 Conflict\", () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"kode error CONFLICT\", () => {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.error.code).to.eql('CONFLICT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/applications/{{applicationId}}/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repositoryUrl\": \"https://github.com/contoh/proofhire-submission-reupload\",\n  \"summary\": \"Percobaan pengiriman karya kedua pada tahap yang sama harus ditolak.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Kiriman ganda pada tahap yang sama ditolak 409 CONFLICT."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout candidate1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"envelope sukses\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/logout",
+            "description": "Menghapus cookie sesi agar perpindahan akun berjalan bersih."
+          },
+          "response": []
+        },
+        {
+          "name": "Login candidate2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"envelope sukses dan role sesuai\", () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.user.role).to.eql(\"CANDIDATE\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{candidate2Email}}\",\n  \"password\": \"{{candidate2Password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Login memakai akun demo fiktif dari seed publik. Cookie HttpOnly proofhire_token tersimpan otomatis di cookie jar Postman untuk request berikutnya."
+          },
+          "response": []
+        },
+        {
+          "name": "Candidate2 Lamar Tantangan F1 (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Application candidate2 BERJALAN di tahap 1\", () => {",
+                  "  pm.expect(json.data.status).to.eql('BERJALAN');",
+                  "  pm.expect(json.data.currentStageId).to.eql(pm.collectionVariables.get('stage1Id'));",
+                  "});",
+                  "pm.collectionVariables.set('applicationId2', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/challenges/{{challengeId}}/apply",
+            "description": "Lamaran kandidat 2 pada tantangan F1 untuk skenario GUGUR dan reaktivasi."
+          },
+          "response": []
+        },
+        {
+          "name": "Candidate2 Kirim Karya Tahap 1 (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Submission candidate2 tersimpan\", () => {",
+                  "  pm.expect(json.data.applicationId).to.eql(pm.collectionVariables.get('applicationId2'));",
+                  "  pm.expect(json.data.id).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set('candidate2Stage1SubId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/applications/{{applicationId2}}/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repositoryUrl\": \"https://github.com/contoh/candidate2-stage1\",\n  \"summary\": \"Karya kandidat kedua pada tahap penyaringan untuk menguji ambang minimum dimensi dan reaktivasi.\",\n  \"stageId\": \"{{stage1Id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Kiriman kandidat 2 pada tantangan F1 (submission baru yang belum dinilai) untuk skenario 1 dimensi di bawah minScore -> GUGUR."
+          },
+          "response": []
+        },
+        {
+          "name": "Progress Tracker oleh Kandidat Lain (403 FORBIDDEN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403 Forbidden\", () => pm.response.to.have.status(403));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"kode error FORBIDDEN\", () => {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.error.code).to.eql('FORBIDDEN');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/applications/{{applicationId}}/progress",
+            "description": "Kandidat 2 tidak boleh mengakses progress lamaran kandidat 1."
+          },
+          "response": []
+        },
+        {
+          "name": "Kirim Karya oleh Kandidat Lain (403 FORBIDDEN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403 Forbidden\", () => pm.response.to.have.status(403));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"kode error FORBIDDEN\", () => {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.error.code).to.eql('FORBIDDEN');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/applications/{{applicationId}}/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repositoryUrl\": \"https://github.com/contoh/unauthorized-submission\",\n  \"summary\": \"Percobaan mengirim karya ke lamaran milik kandidat lain harus ditolak.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Kandidat 2 tidak boleh mengirim karya ke lamaran kandidat 1."
+          },
+          "response": []
+        },
+        {
+          "name": "Kirim Karya pada Lamaran GUGUR Seed (400 INVALID_STATUS_TRANSITION)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"kode error INVALID_STATUS_TRANSITION\", () => {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.error.code).to.eql('INVALID_STATUS_TRANSITION');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/applications/{{seedGugurApplicationId}}/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repositoryUrl\": \"https://github.com/contoh/rejected-application-submission\",\n  \"summary\": \"Percobaan mengirim karya pada lamaran yang sudah berstatus GUGUR.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Memakai lamaran GUGUR milik candidate2 dari seed demo (a0000000-0000-4000-8000-000000000302). Tidak mengubah data; hanya menguji penolakan transisi status."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 — Fitur 3 Assessment, Audit Log & Reactivation",
+      "description": "Recruiter menilai kiriman kandidat 1 dan 2 pada tantangan F1. Penting: rubrik tahap 1 yang dipakai adalah hasil PATCH (bobot 50/25/25, minScore 3/2/3) dengan criterion ID s1c1Id..s1c3Id. Skenario: tepat ambang 70.00 lulus; 1 dimensi di bawah minimum -> GUGUR; audit log; reaktivasi GUGUR -> BERJALAN; dilanjutkan tahap 2 (lulus, tahap 2 terkunci) -> uji 409 RUBRIC_LOCKED; tahap akhir -> DITERIMA; uji 409 ALREADY_ASSESSED.",
+      "item": [
+        {
+          "name": "Logout candidate2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"envelope sukses\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/logout",
+            "description": "Menghapus cookie sesi agar perpindahan akun berjalan bersih."
+          },
+          "response": []
+        },
+        {
+          "name": "Login recruiter (untuk penilaian)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"envelope sukses dan role sesuai\", () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.user.role).to.eql(\"RECRUITER\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{recruiterEmail}}\",\n  \"password\": \"{{recruiterPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Login memakai akun demo fiktif dari seed publik. Cookie HttpOnly proofhire_token tersimpan otomatis di cookie jar Postman untuk request berikutnya."
+          },
+          "response": []
+        },
+        {
+          "name": "Assess stage1 candidate1 — tepat ambang 70.00 LULUS (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "const payload = json.data;",
+                  "pm.test(\"envelope sukses\", () => pm.expect(json.success).to.eql(true));",
+                  "pm.test(\"totalScore tepat 70.00 dan lulus ambang/minimum\", () => {",
+                  "  pm.expect(Number(payload.totalScore)).to.eql(70);",
+                  "  pm.expect(payload.passed).to.eql(true);",
+                  "  pm.expect(payload.outcome).to.eql(\"ADVANCE\");",
+                  "  pm.expect(payload.applicationStatus).to.eql(\"BERJALAN\");",
+                  "  pm.expect(payload.nextStage).to.be.an('object');",
+                  "  pm.expect(payload.nextStage.name).to.eql(\"Teknis\");",
+                  "});",
+                  "pm.test(\"scores lengkap untuk 3 kriteria\", () => {",
+                  "  pm.expect(payload.scores).to.be.an('array').with.lengthOf(3);",
+                  "  pm.expect(payload.decisionReason).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions/{{stage1SubId}}/assessments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scores\": [\n    {\n      \"criterionId\": \"{{s1c1Id}}\",\n      \"score\": 4\n    },\n    {\n      \"criterionId\": \"{{s1c2Id}}\",\n      \"score\": 3\n    },\n    {\n      \"criterionId\": \"{{s1c3Id}}\",\n      \"score\": 3\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Skor (4,3,3) pada bobot 50/25/25 = 50*4/5 + 25*3/5 + 25*3/5 = 40+15+15 = 70.00; semua dimensi >= minScore (3/2/3) -> lulus tepat di ambang dan maju ke Teknis. Memakai criterion ID hasil PATCH (s1c*Id)."
+          },
+          "response": []
+        },
+        {
+          "name": "Assess stage1 candidate2 — 1 dimensi < minScore -> GUGUR (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "const payload = json.data;",
+                  "pm.test(\"total 70.00 tetapi Kualitas Kode 2 < minimum 3 -> GUGUR\", () => {",
+                  "  pm.expect(Number(payload.totalScore)).to.eql(70);",
+                  "  pm.expect(payload.passed).to.eql(false);",
+                  "  pm.expect(payload.outcome).to.eql(\"REJECTED\");",
+                  "  pm.expect(payload.applicationStatus).to.eql(\"GUGUR\");",
+                  "  pm.expect(payload.nextStage).to.eql(null);",
+                  "  pm.expect(payload.decisionReason).to.include('Kualitas Kode');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions/{{candidate2Stage1SubId}}/assessments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scores\": [\n    {\n      \"criterionId\": \"{{s1c1Id}}\",\n      \"score\": 2\n    },\n    {\n      \"criterionId\": \"{{s1c2Id}}\",\n      \"score\": 5\n    },\n    {\n      \"criterionId\": \"{{s1c3Id}}\",\n      \"score\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Skor (2,5,5) pada bobot 50/25/25 = 20+25+25 = 70.00 (memenuhi ambang 70) tetapi dimensi Kualitas Kode 2 < minScore 3 -> GUGUR dengan alasan spesifik."
+          },
+          "response": []
+        },
+        {
+          "name": "Audit logs candidate2 F1 setelah GUGUR (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const payload = json.data;",
+                  "pm.test(\"status aplikasi GUGUR dan logs terurut menurun\", () => {",
+                  "  pm.expect(payload.applicationStatus).to.eql('GUGUR');",
+                  "  pm.expect(payload.logs).to.be.an('array').that.is.not.empty;",
+                  "  for (let i = 1; i < payload.logs.length; i++) {",
+                  "    pm.expect(new Date(payload.logs[i - 1].createdAt).getTime()).to.be.at.least(new Date(payload.logs[i].createdAt).getTime());",
+                  "  }",
+                  "});",
+                  "pm.test(\"memuat ASSESSMENT dan FINAL_DECISION beserta field wajib\", () => {",
+                  "  pm.expect(payload.logs.some((l) => l.actionType === 'ASSESSMENT')).to.eql(true);",
+                  "  pm.expect(payload.logs.some((l) => l.actionType === 'FINAL_DECISION')).to.eql(true);",
+                  "  payload.logs.forEach((log) => {",
+                  "    pm.expect(log).to.have.property('actorType');",
+                  "    pm.expect(log).to.have.property('fromStatus');",
+                  "    pm.expect(log).to.have.property('toStatus');",
+                  "    pm.expect(log).to.have.property('reason');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/applications/{{applicationId2}}/audit-logs",
+            "description": "Riwayat audit log lamaran kandidat 2 pada tantangan F1: ASSESSMENT dan FINAL_DECISION (GUGUR), terurut createdAt DESC."
+          },
+          "response": []
+        },
+        {
+          "name": "Reaktivasi lamaran candidate2 GUGUR -> BERJALAN (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const payload = json.data;",
+                  "pm.test(\"status kembali BERJALAN dan auditLog REACTIVATION tercatat\", () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(payload.status).to.eql('BERJALAN');",
+                  "  pm.expect(payload.auditLog.actionType).to.eql('REACTIVATION');",
+                  "  pm.expect(payload.auditLog.fromStatus).to.eql('GUGUR');",
+                  "  pm.expect(payload.auditLog.toStatus).to.eql('BERJALAN');",
+                  "  pm.expect(payload.auditLog.reason).to.eql('Dimensi Kualitas Kode akan ditinjau ulang setelah kandidat melakukan perbaikan.');",
+                  "});",
+                  "pm.collectionVariables.set('reactivationAuditLogId', payload.auditLog.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/applications/{{applicationId2}}/reactivate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Dimensi Kualitas Kode akan ditinjau ulang setelah kandidat melakukan perbaikan.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Reaktivasi hanya untuk lamaran GUGUR dengan alasan wajib (min 5 karakter). Transaksi mengubah status menjadi BERJALAN dan menulis AuditLog REACTIVATION. currentStageId tetap tahap gagal dan ApplicationStage tetap DINILAI (tidak langsung bisa dinilai ulang)."
+          },
+          "response": []
+        },
+        {
+          "name": "Audit logs candidate2 F1 setelah reaktivasi (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const payload = json.data;",
+                  "const reactivationId = pm.collectionVariables.get('reactivationAuditLogId');",
+                  "pm.test(\"status BERJALAN dan log REACTIVATION muncul\", () => {",
+                  "  pm.expect(payload.applicationStatus).to.eql('BERJALAN');",
+                  "  const reactivation = payload.logs.find((l) => l.id === reactivationId);",
+                  "  pm.expect(reactivation).to.exist;",
+                  "  pm.expect(reactivation.actionType).to.eql('REACTIVATION');",
+                  "  pm.expect(payload.logs.some((l) => l.actionType === 'ASSESSMENT')).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/applications/{{applicationId2}}/audit-logs",
+            "description": "Memastikan entri REACTIVATION tersimpan dan tampil pada audit log terbaru."
+          },
+          "response": []
+        },
+        {
+          "name": "Reaktivasi lamaran BERJALAN (400 INVALID_STATUS_TRANSITION)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"kode error INVALID_STATUS_TRANSITION\", () => {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.error.code).to.eql('INVALID_STATUS_TRANSITION');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/applications/{{applicationId}}/reactivate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Percobaan reaktivasi lamaran yang masih berstatus berjalan.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Lamaran candidate1 F1 sedang BERJALAN (setelah lulus tahap 1), sehingga reaktivasi harus ditolak 400 INVALID_STATUS_TRANSITION."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout recruiter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"envelope sukses\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/logout",
+            "description": "Menghapus cookie sesi agar perpindahan akun berjalan bersih."
+          },
+          "response": []
+        },
+        {
+          "name": "Login candidate1 (lanjut tahap 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"envelope sukses dan role sesuai\", () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.user.role).to.eql(\"CANDIDATE\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{candidateEmail}}\",\n  \"password\": \"{{candidatePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Login memakai akun demo fiktif dari seed publik. Cookie HttpOnly proofhire_token tersimpan otomatis di cookie jar Postman untuk request berikutnya."
+          },
+          "response": []
+        },
+        {
+          "name": "Candidate1 Kirim Karya Tahap 2 (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Submission tahap 2 tersimpan\", () => {",
+                  "  pm.expect(json.data.id).to.be.a('string').and.not.empty;",
+                  "  pm.expect(json.data.applicationId).to.eql(pm.collectionVariables.get('applicationId'));",
+                  "});",
+                  "pm.collectionVariables.set('stage2SubId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/applications/{{applicationId}}/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repositoryUrl\": \"https://github.com/contoh/proofhire-stage-2\",\n  \"summary\": \"Implementasi API tahap teknis dengan validasi Zod, transaksi Prisma, dan pengujian kasus batas utama.\",\n  \"stageId\": \"{{stage2Id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Kandidat 1 mengirim karya pada tahap aktif kedua (Teknis)."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout candidate1 (setelah kirim tahap 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"envelope sukses\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/logout",
+            "description": "Menghapus cookie sesi agar perpindahan akun berjalan bersih."
+          },
+          "response": []
+        },
+        {
+          "name": "Login recruiter (nilai tahap 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"envelope sukses dan role sesuai\", () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.user.role).to.eql(\"RECRUITER\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{recruiterEmail}}\",\n  \"password\": \"{{recruiterPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Login memakai akun demo fiktif dari seed publik. Cookie HttpOnly proofhire_token tersimpan otomatis di cookie jar Postman untuk request berikutnya."
+          },
+          "response": []
+        },
+        {
+          "name": "Assess stage2 candidate1 — lulus ke Final (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "const payload = json.data;",
+                  "pm.test(\"skor 80 >= ambang 75, seluruh dimensi >= min 3 -> ADVANCE ke Final\", () => {",
+                  "  pm.expect(Number(payload.totalScore)).to.eql(80);",
+                  "  pm.expect(payload.passed).to.eql(true);",
+                  "  pm.expect(payload.outcome).to.eql('ADVANCE');",
+                  "  pm.expect(payload.applicationStatus).to.eql('BERJALAN');",
+                  "  pm.expect(payload.nextStage.name).to.eql('Final');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions/{{stage2SubId}}/assessments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scores\": [\n    {\n      \"criterionId\": \"{{s2c1Id}}\",\n      \"score\": 4\n    },\n    {\n      \"criterionId\": \"{{s2c2Id}}\",\n      \"score\": 4\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Tahap 2 (50/50, ambang 75, min 3/3): skor (4,4) = 80 -> lulus dan maju ke tahap Final. Penilaian pertama ini juga mengunci rubrik tahap 2 (isRubricLocked=true)."
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH rubric tahap 2 terkunci (409 RUBRIC_LOCKED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"kode error RUBRIC_LOCKED\", () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.error.code).to.eql('RUBRIC_LOCKED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/challenges/{{challengeId}}/stages/{{stage2Id}}/rubric",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"criteria\": [\n    {\n      \"name\": \"Arsitektur API\",\n      \"description\": \"Pemisahan lapisan dan kontrak API.\",\n      \"weight\": 60,\n      \"minScore\": 3\n    },\n    {\n      \"name\": \"Pengujian & Edge Case\",\n      \"description\": \"Cakupan pengujian kasus batas.\",\n      \"weight\": 40,\n      \"minScore\": 3\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Rubrik tahap 2 terkunci otomatis setelah penilaian pertama pada tahap tersebut. Body valid (total 100%) sehingga lolos Zod dan mencapai pemeriksaan kunci; respons 409 RUBRIC_LOCKED tanpa perubahan criteria."
+          },
+          "response": []
+        },
+        {
+          "name": "Detail recruiter — verifikasi rubrik terkunci tidak berubah",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const challenge = pm.response.json().data.challenge;",
+                  "pm.test(\"tahap 2 terkunci dan criteria identik dengan snapshot sebelum PATCH ditolak\", () => {",
+                  "  const stage2 = challenge.stages.find((s) => s.order === 2);",
+                  "  pm.expect(stage2).to.exist;",
+                  "  pm.expect(stage2.isRubricLocked).to.eql(true);",
+                  "  const current = JSON.stringify(stage2.criteria.map((c) => ({ name: c.name, weight: c.weight, minScore: c.minScore })));",
+                  "  pm.expect(current).to.eql(pm.collectionVariables.get('lockedStageCriteriaBefore'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/challenges/{{challengeId}}",
+            "description": "Memastikan penolakan 409 tidak mengubah criteria tahap terkunci; dibandingkan dengan snapshot yang disimpan saat create."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout recruiter (lanjut tahap akhir)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"envelope sukses\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/logout",
+            "description": "Menghapus cookie sesi agar perpindahan akun berjalan bersih."
+          },
+          "response": []
+        },
+        {
+          "name": "Login candidate1 (tahap Final)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"envelope sukses dan role sesuai\", () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.user.role).to.eql(\"CANDIDATE\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{candidateEmail}}\",\n  \"password\": \"{{candidatePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Login memakai akun demo fiktif dari seed publik. Cookie HttpOnly proofhire_token tersimpan otomatis di cookie jar Postman untuk request berikutnya."
+          },
+          "response": []
+        },
+        {
+          "name": "Candidate1 Kirim Karya Tahap Final (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Submission tahap Final tersimpan\", () => {",
+                  "  pm.expect(json.data.id).to.be.a('string').and.not.empty;",
+                  "  pm.expect(json.data.applicationId).to.eql(pm.collectionVariables.get('applicationId'));",
+                  "});",
+                  "pm.collectionVariables.set('stage3SubId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/applications/{{applicationId}}/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repositoryUrl\": \"https://github.com/contoh/proofhire-stage-final\",\n  \"summary\": \"Rancangan sistem akhir dan presentasi solusi yang menjelaskan trade-off arsitektur serta kejelasan komunikasi teknis.\",\n  \"stageId\": \"{{stage3Id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Kandidat 1 mengirim karya pada tahap aktif ketiga (Final)."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout candidate1 (setelah kirim Final)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"envelope sukses\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/logout",
+            "description": "Menghapus cookie sesi agar perpindahan akun berjalan bersih."
+          },
+          "response": []
+        },
+        {
+          "name": "Login recruiter (nilai tahap Final)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"envelope sukses dan role sesuai\", () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.user.role).to.eql(\"RECRUITER\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{recruiterEmail}}\",\n  \"password\": \"{{recruiterPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Login memakai akun demo fiktif dari seed publik. Cookie HttpOnly proofhire_token tersimpan otomatis di cookie jar Postman untuk request berikutnya."
+          },
+          "response": []
+        },
+        {
+          "name": "Assess stage Final — lulus tahap akhir -> DITERIMA (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "const payload = json.data;",
+                  "pm.test(\"skor 92 >= ambang 80, min 4/3 terpenuhi -> DITERIMA\", () => {",
+                  "  pm.expect(Number(payload.totalScore)).to.eql(92);",
+                  "  pm.expect(payload.passed).to.eql(true);",
+                  "  pm.expect(payload.outcome).to.eql('ACCEPTED');",
+                  "  pm.expect(payload.applicationStatus).to.eql('DITERIMA');",
+                  "  pm.expect(payload.nextStage).to.eql(null);",
+                  "  pm.expect(payload.decisionReason).to.include('DITERIMA');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions/{{stage3SubId}}/assessments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scores\": [\n    {\n      \"criterionId\": \"{{s3c1Id}}\",\n      \"score\": 5\n    },\n    {\n      \"criterionId\": \"{{s3c2Id}}\",\n      \"score\": 4\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Tahap Final (60/40, ambang 80, min 4/3): skor (5,4) = 60*5/5 + 40*4/5 = 92 -> lulus tahap akhir dan lamaran DITERIMA."
+          },
+          "response": []
+        },
+        {
+          "name": "Audit logs candidate1 F1 setelah DITERIMA (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const payload = json.data;",
+                  "pm.test(\"status DITERIMA dan audit memuat penilaian, perpindahan tahap, keputusan akhir\", () => {",
+                  "  pm.expect(payload.applicationStatus).to.eql('DITERIMA');",
+                  "  const types = payload.logs.map((l) => l.actionType);",
+                  "  pm.expect(types).to.include('ASSESSMENT');",
+                  "  pm.expect(types).to.include('STAGE_ADVANCE');",
+                  "  pm.expect(types).to.include('FINAL_DECISION');",
+                  "  for (let i = 1; i < payload.logs.length; i++) {",
+                  "    pm.expect(new Date(payload.logs[i - 1].createdAt).getTime()).to.be.at.least(new Date(payload.logs[i].createdAt).getTime());",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/applications/{{applicationId}}/audit-logs",
+            "description": "Audit log lamaran kandidat 1 F1 setelah menyelesaikan seluruh tahap: ASSESSMENT, STAGE_ADVANCE, dan FINAL_DECISION (DITERIMA), terurut menurun."
+          },
+          "response": []
+        },
+        {
+          "name": "Assess ulang kiriman yang sudah dinilai (409 ALREADY_ASSESSED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"kode error ALREADY_ASSESSED\", () => {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.error.code).to.eql('ALREADY_ASSESSED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions/{{stage3SubId}}/assessments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scores\": [\n    {\n      \"criterionId\": \"{{s3c1Id}}\",\n      \"score\": 5\n    },\n    {\n      \"criterionId\": \"{{s3c2Id}}\",\n      \"score\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Kiriman hanya dapat dinilai satu kali; penilaian ulang ditolak 409 ALREADY_ASSESSED."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 — Fitur 4 AI Summary & Fallback",
+      "description": "Recruiter membaca cache ringkasan AI kiriman seed (deterministik, tanpa memanggil LLM), POST normal (cache / generate), dan POST fallback dengan {\"simulateFailure\": true} pada kiriman yang belum memiliki cache. Pastikan prasyarat seed sudah dijalankan agar cache kiriman seed tersedia.",
+      "item": [
+        {
+          "name": "Logout (pastikan sesi recruiter bersih)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"envelope sukses\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/logout",
+            "description": "Menghapus cookie sesi agar perpindahan akun berjalan bersih."
+          },
+          "response": []
+        },
+        {
+          "name": "Login recruiter (untuk Fitur 4)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"envelope sukses dan role sesuai\", () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.user.role).to.eql(\"RECRUITER\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{recruiterEmail}}\",\n  \"password\": \"{{recruiterPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Login memakai akun demo fiktif dari seed publik. Cookie HttpOnly proofhire_token tersimpan otomatis di cookie jar Postman untuk request berikutnya."
+          },
+          "response": []
+        },
+        {
+          "name": "GET ai-summary cache seed (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const payload = json.data;",
+                  "pm.test(\"cache ringkasan AI tersedia\", () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(payload).to.be.an('object');",
+                  "  pm.expect(payload.submissionId).to.eql(pm.collectionVariables.get('seedSubmissionId'));",
+                  "  pm.expect(payload.mentionedStack).to.be.an('array');",
+                  "  pm.expect(payload.claimedFeatures).to.be.an('array');",
+                  "  pm.expect(payload.manualVerificationItems).to.be.an('array');",
+                  "  pm.expect(payload.modelUsed).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/submissions/{{seedSubmissionId}}/ai-summary",
+            "description": "Mengambil cache AiSummary dari database tanpa memanggil layanan LLM. Memakai kiriman tahap 1 kandidat 1 dari seed demo (a0000000-0000-4000-8000-000000000401)."
+          },
+          "response": []
+        },
+        {
+          "name": "POST ai-summary normal — cache tersedia (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const payload = json.data;",
+                  "pm.test(\"POST normal mengembalikan ringkasan tersimpan (cached)\", () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(payload.available).to.eql(true);",
+                  "  pm.expect(payload.cached).to.eql(true);",
+                  "  pm.expect(payload.summary).to.be.an('object');",
+                  "  pm.expect(payload.candidateSummary).to.be.a('string').and.not.empty;",
+                  "  pm.expect(payload.repositoryUrl).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions/{{seedSubmissionId}}/ai-summary",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "POST dengan body {} dan regenerate=false mengembalikan cache DB jika sudah ada (tidak memanggil LLM)."
+          },
+          "response": []
+        },
+        {
+          "name": "POST ai-summary normal — generate/cache pada kiriman F1 (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const payload = json.data;",
+                  "pm.test(\"respons normal envelope sukses dengan available boolean\", () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(payload.available).to.be.a('boolean');",
+                  "  pm.expect(payload.candidateSummary).to.be.a('string').and.not.empty;",
+                  "  pm.expect(payload.repositoryUrl).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.test(\"jika available=true maka summary lengkap; jika false maka payload fallback lengkap\", () => {",
+                  "  if (payload.available) {",
+                  "    pm.expect(payload.summary).to.be.an('object');",
+                  "    pm.expect(payload.summary.mentionedStack).to.be.an('array');",
+                  "    pm.expect(payload.summary.claimedFeatures).to.be.an('array');",
+                  "    pm.expect(payload.summary.manualVerificationItems).to.be.an('array');",
+                  "  } else {",
+                  "    pm.expect(payload.summary).to.eql(null);",
+                  "    pm.expect(payload.fallbackReason).to.be.a('string').and.not.empty;",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions/{{stage1SubId}}/ai-summary",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "POST normal pada kiriman F1 kandidat 1 (belum punya cache). Bila API key dan layanan AI tersedia, ringkasan dibuat dan disimpan; bila gagal/timeout, backend mengembalikan fallback aman 200 OK. Assertion menerima kedua kondisi sesuai kontrak."
+          },
+          "response": []
+        },
+        {
+          "name": "POST ai-summary fallback — { \"simulateFailure\": true } (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const payload = json.data;",
+                  "pm.test(\"fallback deterministik available=false, summary=null, candidateSummary asli tersedia\", () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(payload.available).to.eql(false);",
+                  "  pm.expect(payload.cached).to.eql(false);",
+                  "  pm.expect(payload.summary).to.eql(null);",
+                  "  pm.expect(payload.fallbackReason).to.be.a('string').and.not.empty;",
+                  "  pm.expect(payload.candidateSummary).to.be.a('string').and.not.empty;",
+                  "  pm.expect(payload.repositoryUrl).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions/{{candidate2Stage1SubId}}/ai-summary",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulateFailure\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "simulateFailure=true memaksa jalur fallback secara deterministik pada kiriman kandidat 2 F1 (belum ada cache), tanpa memanggil LLM. Respons 200 OK dengan teks asli kandidat sehingga penilaian tetap dapat dilanjutkan."
           },
           "response": []
         }

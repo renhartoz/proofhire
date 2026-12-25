@@ -43,7 +43,7 @@ const MOCK_CACHED_SUMMARY = {
   claimedFeatures: ["API multi-stage", "Transaksi Prisma atomik"],
   manualVerificationItems: ["Cek rollback transaksi", "Jalankan npm test"],
   sourceReadmeFetched: true,
-  modelUsed: "gemini-2.5-flash",
+  modelUsed: "gemini-flash-lite-latest",
   generatedAt: new Date("2026-12-19T02:05:00.000Z"),
   updatedAt: new Date("2026-12-19T02:05:00.000Z"),
 };
@@ -194,7 +194,7 @@ describe("ai-summary.service (cache, Gemini generate, & fallback)", () => {
     process.env = {
       ...originalEnv,
       AI_PROVIDER_API_KEY: "test-gemini-key-12345",
-      AI_MODEL: "gemini-2.5-flash",
+      AI_MODEL: "gemini-flash-lite-latest",
       AI_TIMEOUT_MS: "1000",
       AI_MAX_RETRIES: "1",
       AI_FORCE_FAIL: "false",
@@ -285,7 +285,7 @@ describe("ai-summary.service (cache, Gemini generate, & fallback)", () => {
       expect.objectContaining({
         submissionId: MOCK_SUBMISSION.id,
         sourceReadmeFetched: true,
-        modelUsed: "gemini-2.5-flash",
+        modelUsed: "gemini-flash-lite-latest",
       }),
     );
   });

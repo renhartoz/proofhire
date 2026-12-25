@@ -24,7 +24,7 @@ Kerangka dokumentasi kontrak API. Envelope respons seragam:
 | 409 | `RUBRIC_LOCKED` | Mutasi rubrik pada tahap yang sudah terkunci |
 | 409 | `ALREADY_ASSESSED` | Penilaian ulang pada kiriman yang sudah dinilai |
 
-## Milestone 1 (aktif)
+## Milestone 1
 
 | # | Method & Path | Akses | Ringkas |
 | :--- | :--- | :--- | :--- |
@@ -39,7 +39,7 @@ Kerangka dokumentasi kontrak API. Envelope respons seragam:
 | 8 | `POST /api/applications/[id]/submissions` | CANDIDATE | Kirim karya tahap aktif |
 | 9 | `POST /api/submissions/[id]/assessments` | RECRUITER | Nilai kiriman |
 
-## Milestone 2 (kontrak sinkronisasi — diimplementasikan per fitur)
+## Milestone 2 (terimplementasi — Fitur 1–4)
 
 | # | Method & Path | Akses | Ringkas |
 | :--- | :--- | :--- | :--- |
@@ -54,104 +54,11 @@ Kerangka dokumentasi kontrak API. Envelope respons seragam:
 | 9 | `GET /api/submissions/[id]/ai-summary` | RECRUITER | Ambil cache `AiSummary` atau `data: null` |
 | 10 | `POST /api/submissions/[id]/ai-summary` | RECRUITER | Buat/buat ulang ringkasan AI dengan timeout/retry/fallback |
 
-> **Status implementasi:** Fitur 1 M2 (baris 1–2 di atas + `PATCH /api/challenges/[id]/stages/[stageId]/rubric`) dan Fitur 2 M2 (baris 3–5) sudah diimplementasikan. Fitur 3–4 masih berupa kontrak sinkronisasi sampai fiturnya masing-masing diimplementasikan.
----
-
-## Detail Kontrak Fitur 4 — Ringkasan AI & Fallback
-
-### 9. `GET /api/submissions/[id]/ai-summary`
-- **Akses:** `RECRUITER` (pemilik tantangan dari kiriman terkait via `assertSubmissionRecruiter`).
-- **Perilaku:** Mengambil cache `AiSummary` dari database tanpa memanggil layanan LLM.
-- **Respons `200 OK` (cache tersedia):**
-  ```json
-  {
-    "success": true,
-    "message": "Ringkasan AI berhasil diambil dari cache",
-    "data": {
-      "id": "a0000000-0000-4000-8000-000000000701",
-      "submissionId": "a0000000-0000-4000-8000-000000000401",
-      "mentionedStack": ["Next.js", "TypeScript", "Prisma", "PostgreSQL"],
-      "claimedFeatures": [
-        "Autentikasi berbasis cookie HttpOnly",
-        "Manajemen tantangan dan rubrik berbobot"
-      ],
-      "manualVerificationItems": [
-        "Verifikasi konfigurasi cookie dan sesi JWT",
-        "Jalankan migration pada database kosong"
-      ],
-      "sourceReadmeFetched": true,
-      "modelUsed": "gemini-2.5-flash",
-      "generatedAt": "2026-12-19T01:05:00.000Z",
-      "updatedAt": "2026-12-19T01:05:00.000Z"
-    }
-  }
-  ```
-- **Respons `200 OK` (belum ada cache):**
-  ```json
-  {
-    "success": true,
-    "message": "Ringkasan AI belum tersedia untuk kiriman ini",
-    "data": null
-  }
-  ```
-- **Error:** `400 VALIDATION_ERROR` (UUID tidak valid), `401 UNAUTHORIZED`, `403 FORBIDDEN` (bukan recruiter / bukan pemilik tantangan), `404 NOT_FOUND` (kiriman tidak ditemukan).
-
-### 10. `POST /api/submissions/[id]/ai-summary`
-- **Akses:** `RECRUITER` (pemilik tantangan dari kiriman terkait via `assertSubmissionRecruiter`).
-- **Request Body (opsional, boleh kosong `{}`):**
-  ```json
-  {
-    "regenerate": false,
-    "simulateFailure": false
-  }
-  ```
-  - `regenerate`: `false` (default) mengembalikan cache DB jika sudah ada; `true` memaksa pemanggilan ulang Gemini dan memperbarui cache di DB.
-  - `simulateFailure`: `true` memaksa jalur fallback secara deterministik untuk pengujian/demo (selain env `AI_FORCE_FAIL="true"`).
-- **Respons `200 OK` (berhasil / dari cache):**
-  ```json
-  {
-    "success": true,
-    "message": "Ringkasan AI berhasil dibuat",
-    "data": {
-      "available": true,
-      "cached": false,
-      "summary": {
-        "id": "...",
-        "submissionId": "...",
-        "mentionedStack": ["Next.js", "Prisma"],
-        "claimedFeatures": ["API multi-stage dengan validasi Zod"],
-        "manualVerificationItems": ["Verifikasi transaksi Prisma atomik"],
-        "sourceReadmeFetched": false,
-        "modelUsed": "gemini-flash-lite-latest",
-        "generatedAt": "2026-12-24T02:10:00.000Z",
-        "updatedAt": "2026-12-24T02:10:00.000Z"
-      },
-      "candidateSummary": "Ringkasan asli yang dikirim kandidat...",
-      "repositoryUrl": "https://github.com/..."
-    }
-  }
-  ```
-- **Respons `200 OK` (fallback saat layanan AI gagal / timeout / `AI_FORCE_FAIL=true`):**
-  ```json
-  {
-    "success": true,
-    "message": "Ringkasan AI tidak tersedia, menampilkan ringkasan asli kandidat",
-    "data": {
-      "available": false,
-      "cached": false,
-      "summary": null,
-      "fallbackReason": "Layanan AI melebihi batas waktu atau tidak tersedia saat ini. Gunakan ringkasan asli kandidat untuk melanjutkan penilaian.",
-      "candidateSummary": "Ringkasan asli yang dikirim kandidat...",
-      "repositoryUrl": "https://github.com/..."
-    }
-  }
-  ```
-- **Error:** `400 VALIDATION_ERROR` (UUID/body tidak valid), `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 NOT_FOUND`.
-> **Status implementasi:** Fitur 1 M2 (baris 1–2 di atas + `PATCH /api/challenges/[id]/stages/[stageId]/rubric`) sudah diimplementasikan. Fitur 3–4 dan endpoint Fitur 2 masih berupa kontrak sinkronisasi sampai fiturnya masing-masing diimplementasikan.
+> **Status implementasi:** Seluruh endpoint Milestone 2 — **Fitur 1–4** — sudah diimplementasikan: tantangan multi-stage & kunci rubrik (baris 1–2 + `PATCH /api/challenges/[id]/stages/[stageId]/rubric`), lamaran & progress tracker (baris 3–5), penilaian/audit/reaktivasi (baris 6–8), serta ringkasan AI & fallback (baris 9–10). Koleksi pengujian terpadu tersedia di `docs/postman_collection.json`.
 
 ## Milestone 2 — Fitur 1 (Terimplementasi): Tantangan Multi-Stage & Kunci Rubrik
 
-Koleksi Postman pendamping: `docs/postman_collection.json` (folder `2. Fitur 1 — Challenges (Recruiter)` dan `4. Fitur 1 — Challenges (Candidate)`).
+Koleksi Postman pendamping: `docs/postman_collection.json` (folder `01 — Auth Recruiter & Fitur 1 Challenges (Recruiter)` dan pengujian zero-leakage kandidat di folder `02 — Fitur 2 Candidate: Apply, Submissions & Progress`).
 
 Semua endpoint memakai envelop standar `{ success, message, data }` / `{ success: false, error }` dan autentikasi cookie `HttpOnly` `proofhire_token` (fallback `Authorization: Bearer <token>` didukung guard). Respons error tidak pernah memuat stack trace.
 
@@ -361,7 +268,7 @@ Contoh bentuk item kandidat (list):
 
 ## Spesifikasi Detail Fungsi Kandidat (Milestone 2 — Fitur 2)
 
-Koleksi Postman pendamping: `docs/postman/candidate-progress.postman_collection.json`.
+Koleksi Postman pendamping: `docs/postman_collection.json` (folder `02 — Fitur 2 Candidate: Apply, Submissions & Progress`).
 
 ### M2 #3 — Lamar Tantangan
 - **Method & Path:** `POST /api/challenges/[id]/apply`
@@ -496,3 +403,296 @@ Koleksi Postman pendamping: `docs/postman/candidate-progress.postman_collection.
   - `401 UNAUTHORIZED`: Token autentikasi tidak ditemukan, tidak valid, atau kedaluwarsa.
   - `403 FORBIDDEN`: Peran bukan `CANDIDATE`, atau lamaran bukan milik kandidat pemanggil (`assertApplicationCandidate`).
   - `404 NOT_FOUND`: Lamaran dengan `id` tersebut tidak ditemukan.
+
+## Milestone 2 — Fitur 3 (Terimplementasi): Penilaian, Audit Log & Reaktivasi
+
+Koleksi Postman pendamping: `docs/postman_collection.json` (folder `03 — Fitur 3 Assessment, Audit Log & Reactivation`).
+
+Semua endpoint memakai envelop standar `{ success, message, data }` / `{ success: false, error }` dan autentikasi cookie `HttpOnly` `proofhire_token` (fallback `Authorization: Bearer <token>` didukung guard). Respons error tidak pernah memuat stack trace.
+
+### M2 #6 — `POST /api/submissions/[id]/assessments` — Nilai karya & evaluasi tahap
+
+- **Akses:** `RECRUITER` pemilik tantangan dari kiriman terkait (`assertSubmissionRecruiter`; bukan pemilik → `403 FORBIDDEN`).
+- **Path Parameter:** `id` wajib UUID kiriman (`400 VALIDATION_ERROR` bila format salah).
+- **Request Body (JSON):**
+  - `scores` (array minimal 1): setiap item berisi:
+    - `criterionId` (UUID kriteria tahap; wajib termasuk rubrik tahap kiriman),
+    - `score` (integer `1..5`),
+    - `qualitativeFeedback` (opsional, string ≤ 1000 karakter atau `null`).
+  - `qualitativeFeedback` (opsional, string ≤ 2000 karakter atau `null`): ringkasan umpan balik kualitatif untuk kandidat.
+  - `notes` (opsional, string ≤ 2000 karakter atau `null`): catatan internal recruiter (tidak ditampilkan ke kandidat).
+  - Setiap kriteria tahap wajib diisi tepat satu kali; kriteria duplikat, tidak dikenal, atau tidak lengkap → `400 VALIDATION_ERROR` dengan `details[]`.
+- **Aturan evaluasi & transaksi atomik:**
+  - Skor berbobot: `round(SUM(weight_i * score_i / maxScore_i), 2)` (lihat `docs/ARCHITECTURE_NOTES.md` §3).
+  - Lulus tahap jika `totalScore >= passThreshold` **dan** setiap `score_i >= minScore_i`.
+  - `outcome`: `ADVANCE` (masih ada tahap berikutnya, lamaran tetap `BERJALAN` dan `currentStageId` maju), `ACCEPTED` (tahap akhir lulus → lamaran `DITERIMA`), atau `REJECTED` (lamaran `GUGUR`).
+  - Dalam **satu transaksi**: simpan `Assessment` + `AssessmentScore[]`, set `Stage.isRubricLocked = true`, set `ApplicationStage` tahap ini menjadi `DINILAI`, perbarui `Application` (`currentStageId`/status), buat `ApplicationStage` tahap berikutnya berstatus `BELUM_KIRIM` bila `ADVANCE`, dan tulis `AuditLog` (`ASSESSMENT` oleh recruiter + `STAGE_ADVANCE`/`FINAL_DECISION` oleh `SYSTEM`).
+- **Respons sukses — `201 Created` (`message: "Penilaian berhasil disimpan"`):**
+```json
+{
+  "success": true,
+  "message": "Penilaian berhasil disimpan",
+  "data": {
+    "id": "d0000000-0000-4000-8000-000000000001",
+    "submissionId": "c1000000-0000-4000-8000-000000000001",
+    "stageId": "a0000000-0000-4000-8000-000000000101",
+    "stageName": "Penyaringan",
+    "recruiterId": "a0000000-0000-4000-8000-000000000011",
+    "totalScore": 70,
+    "passed": true,
+    "outcome": "ADVANCE",
+    "applicationStatus": "BERJALAN",
+    "nextStage": {
+      "id": "a0000000-0000-4000-8000-000000000102",
+      "name": "Teknis",
+      "order": 2
+    },
+    "decisionReason": "Lulus tahap Penyaringan (skor 70 >= ambang 70, seluruh dimensi memenuhi minimum); lanjut ke Teknis.",
+    "qualitativeFeedback": "Fondasi rapi dan terdokumentasi.",
+    "notes": "Lanjut ke tahap teknis.",
+    "assessedAt": "2026-12-24T05:20:00.000Z",
+    "scores": [
+      {
+        "id": "e0000000-0000-4000-8000-000000000001",
+        "criterionId": "a0000000-0000-4000-8000-000000000201",
+        "criterionName": "Kualitas Kode",
+        "weight": 50,
+        "maxScore": 5,
+        "score": 4,
+        "weightedContribution": 40,
+        "qualitativeFeedback": null
+      },
+      {
+        "id": "e0000000-0000-4000-8000-000000000002",
+        "criterionId": "a0000000-0000-4000-8000-000000000202",
+        "criterionName": "Dokumentasi",
+        "weight": 25,
+        "maxScore": 5,
+        "score": 3,
+        "weightedContribution": 15,
+        "qualitativeFeedback": null
+      },
+      {
+        "id": "e0000000-0000-4000-8000-000000000003",
+        "criterionId": "a0000000-0000-4000-8000-000000000203",
+        "criterionName": "Fungsionalitas",
+        "weight": 25,
+        "maxScore": 5,
+        "score": 3,
+        "weightedContribution": 15,
+        "qualitativeFeedback": null
+      }
+    ]
+  }
+}
+```
+- **Daftar Status Code & Penyebab:**
+  - `201`: Penilaian tersimpan dan transisi tahap/status + audit log berhasil.
+  - `400 VALIDATION_ERROR`: UUID kiriman/body tidak valid, skor di luar 1–5, kriteria duplikat/tidak lengkap, rubrik tahap kosong, atau `qualitativeFeedback`/`notes` melebihi batas.
+  - `400 INVALID_STATUS_TRANSITION`: Lamaran tidak sedang `BERJALAN` (mis. `GUGUR`/`DITERIMA`) atau status/tahap aktif sudah berubah bersamaan.
+  - `400 STAGE_NOT_ACTIVE`: Kiriman bukan pada tahap aktif lamaran saat ini.
+  - `401 UNAUTHORIZED`: Token tidak ada/tidak valid.
+  - `403 FORBIDDEN`: Bukan recruiter atau bukan pemilik tantangan kiriman.
+  - `404 NOT_FOUND`: Kiriman tidak ditemukan.
+  - `409 ALREADY_ASSESSED`: Kiriman sudah pernah dinilai (unique `submissionId`).
+
+### M2 #7 — `GET /api/applications/[id]/audit-logs` — Riwayat audit log lamaran
+
+- **Akses:** `RECRUITER` pemilik tantangan lamaran (`assertApplicationRecruiter`; bukan pemilik → `403 FORBIDDEN`).
+- **Path Parameter:** `id` wajib UUID lamaran (`400 VALIDATION_ERROR` bila format salah).
+- **Perilaku:** Mengembalikan riwayat perubahan status/perpindahan tahap terurut kronologis menurun (`createdAt DESC`, lalu `id DESC`), termasuk entri `ASSESSMENT`, `STAGE_ADVANCE`, `FINAL_DECISION`, dan `REACTIVATION`.
+- **Respons sukses — `200 OK` (`message: "Riwayat audit log berhasil diambil"`):**
+```json
+{
+  "success": true,
+  "message": "Riwayat audit log berhasil diambil",
+  "data": {
+    "applicationId": "b1000000-0000-4000-8000-000000000001",
+    "applicationStatus": "GUGUR",
+    "currentStageId": "a0000000-0000-4000-8000-000000000101",
+    "logs": [
+      {
+        "id": "f0000000-0000-4000-8000-000000000002",
+        "applicationId": "b1000000-0000-4000-8000-000000000001",
+        "actorType": "SYSTEM",
+        "actor": null,
+        "actionType": "FINAL_DECISION",
+        "fromStatus": "BERJALAN",
+        "toStatus": "GUGUR",
+        "fromStage": { "id": "a0000000-0000-4000-8000-000000000101", "name": "Penyaringan", "order": 1 },
+        "toStage": { "id": "a0000000-0000-4000-8000-000000000101", "name": "Penyaringan", "order": 1 },
+        "reason": "Gugur pada tahap Penyaringan: dimensi berikut di bawah nilai minimum: Kualitas Kode (nilai 2 < minimum 3).",
+        "createdAt": "2026-12-24T05:20:00.001Z"
+      },
+      {
+        "id": "f0000000-0000-4000-8000-000000000001",
+        "applicationId": "b1000000-0000-4000-8000-000000000001",
+        "actorType": "RECRUITER",
+        "actor": {
+          "id": "a0000000-0000-4000-8000-000000000011",
+          "name": "Recruiter Fiktif",
+          "email": "recruiter@proofhire.test",
+          "role": "RECRUITER"
+        },
+        "actionType": "ASSESSMENT",
+        "fromStatus": "BERJALAN",
+        "toStatus": "BERJALAN",
+        "fromStage": { "id": "a0000000-0000-4000-8000-000000000101", "name": "Penyaringan", "order": 1 },
+        "toStage": { "id": "a0000000-0000-4000-8000-000000000101", "name": "Penyaringan", "order": 1 },
+        "reason": "Penilaian tahap Penyaringan disimpan (skor 70, ambang 70).",
+        "createdAt": "2026-12-24T05:20:00.000Z"
+      }
+    ]
+  }
+}
+```
+- **Daftar Status Code & Penyebab:**
+  - `200`: Riwayat audit log dikembalikan.
+  - `400 VALIDATION_ERROR`: UUID lamaran tidak valid.
+  - `401 UNAUTHORIZED`: Token tidak ada/tidak valid.
+  - `403 FORBIDDEN`: Bukan recruiter atau bukan pemilik tantangan lamaran.
+  - `404 NOT_FOUND`: Lamaran tidak ditemukan.
+
+### M2 #8 — `POST /api/applications/[id]/reactivate` — Aktivasi kembali lamaran `GUGUR`
+
+- **Akses:** `RECRUITER` pemilik tantangan lamaran (`assertApplicationRecruiter`; bukan pemilik → `403 FORBIDDEN`).
+- **Path Parameter:** `id` wajib UUID lamaran (`400 VALIDATION_ERROR` bila format salah).
+- **Request Body (JSON):**
+```json
+{
+  "reason": "Kandidat akan ditinjau ulang setelah perbaikan karya."
+}
+```
+  - `reason`: string wajib, di-`trim`, 5–1000 karakter.
+- **Perilaku:** Hanya lamaran berstatus `GUGUR` yang dapat diaktifkan kembali (`400 INVALID_STATUS_TRANSITION` untuk status lain). Dalam satu transaksi: `Application.status` menjadi `BERJALAN` (pada `currentStageId` yang sama; `ApplicationStage` dan kiriman/penilaian sebelumnya tetap tercatat) dan tulis `AuditLog` dengan `actionType: "REACTIVATION"`, `actorType: "RECRUITER"`, `fromStatus: "GUGUR"`, `toStatus: "BERJALAN"`.
+- **Respons sukses — `200 OK` (`message: "Lamaran berhasil diaktifkan kembali"`):**
+```json
+{
+  "success": true,
+  "message": "Lamaran berhasil diaktifkan kembali",
+  "data": {
+    "applicationId": "b1000000-0000-4000-8000-000000000001",
+    "status": "BERJALAN",
+    "currentStageId": "a0000000-0000-4000-8000-000000000101",
+    "updatedAt": "2026-12-24T05:30:00.000Z",
+    "auditLog": {
+      "id": "f0000000-0000-4000-8000-000000000003",
+      "applicationId": "b1000000-0000-4000-8000-000000000001",
+      "actorType": "RECRUITER",
+      "actor": {
+        "id": "a0000000-0000-4000-8000-000000000011",
+        "name": "Recruiter Fiktif",
+        "email": "recruiter@proofhire.test",
+        "role": "RECRUITER"
+      },
+      "actionType": "REACTIVATION",
+      "fromStatus": "GUGUR",
+      "toStatus": "BERJALAN",
+      "fromStage": { "id": "a0000000-0000-4000-8000-000000000101", "name": "Penyaringan", "order": 1 },
+      "toStage": { "id": "a0000000-0000-4000-8000-000000000101", "name": "Penyaringan", "order": 1 },
+      "reason": "Kandidat akan ditinjau ulang setelah perbaikan karya.",
+      "createdAt": "2026-12-24T05:30:00.000Z"
+    }
+  }
+}
+```
+- **Daftar Status Code & Penyebab:**
+  - `200`: Lamaran berhasil diaktifkan kembali dan audit log `REACTIVATION` tercatat.
+  - `400 VALIDATION_ERROR`: UUID/body tidak valid atau `reason` kurang dari 5 / melebihi 1000 karakter.
+  - `400 INVALID_STATUS_TRANSITION`: Lamaran bukan berstatus `GUGUR` (atau status berubah bersamaan).
+  - `401 UNAUTHORIZED`: Token tidak ada/tidak valid.
+  - `403 FORBIDDEN`: Bukan recruiter atau bukan pemilik tantangan lamaran.
+  - `404 NOT_FOUND`: Lamaran tidak ditemukan.
+
+## Milestone 2 — Fitur 4 (Terimplementasi): Ringkasan AI & Fallback
+
+Koleksi Postman pendamping: `docs/postman_collection.json` (folder `04 — Fitur 4 AI Summary & Fallback`).
+
+### M2 #9 — `GET /api/submissions/[id]/ai-summary`
+- **Akses:** `RECRUITER` (pemilik tantangan dari kiriman terkait via `assertSubmissionRecruiter`).
+- **Perilaku:** Mengambil cache `AiSummary` dari database tanpa memanggil layanan LLM.
+- **Respons `200 OK` (cache tersedia):**
+  ```json
+  {
+    "success": true,
+    "message": "Ringkasan AI berhasil diambil dari cache",
+    "data": {
+      "id": "a0000000-0000-4000-8000-000000000701",
+      "submissionId": "a0000000-0000-4000-8000-000000000401",
+      "mentionedStack": ["Next.js", "TypeScript", "Prisma", "PostgreSQL"],
+      "claimedFeatures": [
+        "Autentikasi berbasis cookie HttpOnly",
+        "Manajemen tantangan dan rubrik berbobot"
+      ],
+      "manualVerificationItems": [
+        "Verifikasi konfigurasi cookie dan sesi JWT",
+        "Jalankan migration pada database kosong"
+      ],
+      "sourceReadmeFetched": true,
+      "modelUsed": "gemini-flash-lite-latest",
+      "generatedAt": "2026-12-19T01:05:00.000Z",
+      "updatedAt": "2026-12-19T01:05:00.000Z"
+    }
+  }
+  ```
+- **Respons `200 OK` (belum ada cache):**
+  ```json
+  {
+    "success": true,
+    "message": "Ringkasan AI belum tersedia untuk kiriman ini",
+    "data": null
+  }
+  ```
+- **Error:** `400 VALIDATION_ERROR` (UUID tidak valid), `401 UNAUTHORIZED`, `403 FORBIDDEN` (bukan recruiter / bukan pemilik tantangan), `404 NOT_FOUND` (kiriman tidak ditemukan).
+
+### M2 #10 — `POST /api/submissions/[id]/ai-summary`
+- **Akses:** `RECRUITER` (pemilik tantangan dari kiriman terkait via `assertSubmissionRecruiter`).
+- **Request Body (opsional, boleh kosong `{}`):**
+  ```json
+  {
+    "regenerate": false,
+    "simulateFailure": false
+  }
+  ```
+  - `regenerate`: `false` (default) mengembalikan cache DB jika sudah ada; `true` memaksa pemanggilan ulang layanan AI (Gemini) dan memperbarui cache di DB.
+  - `simulateFailure`: `true` memaksa jalur fallback secara deterministik untuk pengujian/demo (selain env `AI_FORCE_FAIL="true"`).
+- **Respons `200 OK` (berhasil / dari cache):**
+  ```json
+  {
+    "success": true,
+    "message": "Ringkasan AI berhasil dibuat",
+    "data": {
+      "available": true,
+      "cached": false,
+      "summary": {
+        "id": "...",
+        "submissionId": "...",
+        "mentionedStack": ["Next.js", "Prisma"],
+        "claimedFeatures": ["API multi-stage dengan validasi Zod"],
+        "manualVerificationItems": ["Verifikasi transaksi Prisma atomik"],
+        "sourceReadmeFetched": false,
+        "modelUsed": "gemini-flash-lite-latest",
+        "generatedAt": "2026-12-24T02:10:00.000Z",
+        "updatedAt": "2026-12-24T02:10:00.000Z"
+      },
+      "candidateSummary": "Ringkasan asli yang dikirim kandidat...",
+      "repositoryUrl": "https://github.com/..."
+    }
+  }
+  ```
+- **Respons `200 OK` (fallback saat layanan AI gagal / timeout / `AI_FORCE_FAIL=true`):**
+  ```json
+  {
+    "success": true,
+    "message": "Ringkasan AI tidak tersedia, menampilkan ringkasan asli kandidat",
+    "data": {
+      "available": false,
+      "cached": false,
+      "summary": null,
+      "fallbackReason": "Layanan AI melebihi batas waktu atau tidak tersedia saat ini. Gunakan ringkasan asli kandidat untuk melanjutkan penilaian.",
+      "candidateSummary": "Ringkasan asli yang dikirim kandidat...",
+      "repositoryUrl": "https://github.com/..."
+    }
+  }
+  ```
+- **Error:** `400 VALIDATION_ERROR` (UUID/body tidak valid), `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 NOT_FOUND`.
