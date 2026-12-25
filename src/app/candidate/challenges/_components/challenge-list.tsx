@@ -4,6 +4,8 @@ import type {
   CandidateApplicationStatus,
   CandidateChallengeListItem,
 } from "../_lib/challenge-adapter";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 interface ChallengeListProps {
   items: CandidateChallengeListItem[];
@@ -13,10 +15,8 @@ interface ChallengeListProps {
 
 function ApplicationStatusBadge({
   status,
-  isSelected,
 }: {
   status: CandidateApplicationStatus | null;
-  isSelected: boolean;
 }) {
   if (!status) {
     return null;
@@ -24,74 +24,52 @@ function ApplicationStatusBadge({
 
   if (status === "BERJALAN") {
     return (
-      <span
-        className={`mt-2 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-          isSelected
-            ? "border-white/20 bg-white/10 text-zinc-100"
-            : "border-zinc-200/80 bg-white text-zinc-700"
-        }`}
-      >
-        <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+      <Badge variant="warning" className="mt-2">
         Sudah dilamar
-      </span>
+      </Badge>
     );
   }
 
   if (status === "GUGUR") {
     return (
-      <span
-        className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-          isSelected ? "bg-red-400/15 text-red-200" : "bg-red-50 text-red-700"
-        }`}
-      >
-        <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
+      <Badge variant="destructive" className="mt-2">
         Gugur
-      </span>
+      </Badge>
     );
   }
 
   return (
-    <span
-      className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-        isSelected ? "bg-emerald-400/15 text-emerald-200" : "bg-emerald-50 text-emerald-700"
-      }`}
-    >
-      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+    <Badge variant="success" className="mt-2">
       Diterima
-    </span>
+    </Badge>
   );
 }
 
 export function ChallengeList({ items, selectedId, onSelect }: ChallengeListProps) {
   return (
-    <nav aria-label="Daftar tantangan" className="flex flex-col gap-1.5">
+    <nav aria-label="Daftar tantangan" className="flex flex-col gap-1">
       {items.map((item) => {
         const isSelected = item.id === selectedId;
         return (
           <button
             aria-current={isSelected ? "true" : undefined}
-            className={`group w-full cursor-pointer rounded-2xl px-4 py-3.5 text-left transition-all ${
+            className={cn(
+              "w-full rounded-md border px-3.5 py-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
               isSelected
-                ? "bg-zinc-900 text-white shadow-sm"
-                : "bg-transparent hover:bg-zinc-50"
-            }`}
+                ? "border-border bg-secondary text-foreground"
+                : "border-transparent hover:bg-muted"
+            )}
             key={item.id}
             onClick={() => onSelect(item.id)}
             type="button"
           >
-            <span
-              className={`block text-[13px] font-semibold leading-snug ${
-                isSelected ? "text-white" : "text-zinc-900"
-              }`}
-            >
+            <span className="block text-sm leading-snug font-medium">
               {item.title}
             </span>
-            <span
-              className={`mt-0.5 block text-xs ${isSelected ? "text-zinc-400" : "text-zinc-500"}`}
-            >
+            <span className="mt-0.5 block text-xs text-muted-foreground">
               {item.position}
             </span>
-            <ApplicationStatusBadge status={item.applicationStatus} isSelected={isSelected} />
+            <ApplicationStatusBadge status={item.applicationStatus} />
           </button>
         );
       })}

@@ -1,9 +1,26 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import {
+  Check,
+  CircleAlert,
+  ClipboardList,
+  ExternalLink,
+  LoaderCircle,
+} from "lucide-react";
 import { AiSummaryPanel } from "@/app/recruiter/assessments/_components/ai-summary-panel";
-import { RecruiterSidebar } from "@/app/recruiter/challenges/new/components/recruiter-sidebar";
+import { AppShell } from "@/components/app-shell";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ApiClientError, apiFetch } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
 
 interface CurrentUser {
   id: string;
@@ -18,6 +35,7 @@ interface CriterionItem {
   description?: string | null;
   weight: number;
   maxScore?: number;
+  minScore?: number;
 }
 
 interface StageInfo {
@@ -42,6 +60,7 @@ interface ExistingAssessment {
 
 interface SubmissionItem {
   id: string;
+  applicationId: string;
   candidateName: string;
   candidateEmail: string;
   repositoryUrl: string;
@@ -63,12 +82,27 @@ interface ChallengeSummary {
 interface AssessmentSubmitResponse {
   id: string;
   submissionId: string;
+  stageId: string;
+  stageName: string;
+  recruiterId: string;
   totalScore: number;
+  passed: boolean;
+  outcome: "ADVANCE" | "ACCEPTED" | "REJECTED";
+  applicationStatus: "BERJALAN" | "GUGUR" | "DITERIMA";
+  nextStage: { id: string; name: string; order: number } | null;
+  decisionReason: string;
+  qualitativeFeedback: string | null;
   notes: string | null;
   assessedAt: string;
   scores: Array<{
+    id: string;
     criterionId: string;
+    criterionName: string;
+    weight: number;
+    maxScore: number;
     score: number;
+    weightedContribution: number;
+    qualitativeFeedback: string | null;
   }>;
 }
 
@@ -128,6 +162,7 @@ function extractCriteria(rawStage: Record<string, unknown> | undefined): Criteri
       description: typeof c.description === "string" ? c.description : null,
       weight: c.weight as number,
       maxScore: typeof c.maxScore === "number" ? c.maxScore : 5,
+      minScore: typeof c.minScore === "number" ? c.minScore : undefined,
     }));
 }
 
@@ -160,6 +195,7 @@ function normalizeSubmissionRecord(
   sub: Record<string, unknown>,
   fallbackCandidate?: { name?: string; email?: string },
   stageById?: Map<string, StageInfo>,
+  fallbackApplicationId?: string,
 ): SubmissionItem | null {
   if (typeof sub.id !== "string") return null;
 
@@ -183,9 +219,16 @@ function normalizeSubmissionRecord(
   const assessment = parseAssessment(sub.assessment);
   const stageId = typeof sub.stageId === "string" ? sub.stageId : undefined;
   const stage = stageId ? stageById?.get(stageId) : undefined;
+  const applicationId =
+    typeof sub.applicationId === "string" && sub.applicationId.length > 0
+      ? sub.applicationId
+      : typeof appObj?.id === "string"
+        ? appObj.id
+        : (fallbackApplicationId ?? "");
 
   return {
     id: sub.id,
+    applicationId,
     candidateName,
     candidateEmail,
     repositoryUrl: typeof sub.repositoryUrl === "string" ? sub.repositoryUrl : "",
@@ -231,20 +274,6 @@ function extractChallengeDetail(raw: unknown): {
     }
   };
 
-  if (Array.isArray(challenge.submissions)) {
-    for (const entry of challenge.submissions) {
-      if (isRecord(entry)) pushUnique(normalizeSubmissionRecord(entry, undefined, stageById));
-    }
-  }
-
-  for (const rawStage of rawStages) {
-    if (Array.isArray(rawStage.submissions)) {
-      for (const entry of rawStage.submissions) {
-        if (isRecord(entry)) pushUnique(normalizeSubmissionRecord(entry, undefined, stageById));
-      }
-    }
-  }
-
   if (Array.isArray(challenge.applications)) {
     for (const app of challenge.applications) {
       if (!isRecord(app)) continue;
@@ -253,15 +282,20 @@ function extractChallengeDetail(raw: unknown): {
         name: cand && typeof cand.name === "string" ? cand.name : undefined,
         email: cand && typeof cand.email === "string" ? cand.email : undefined,
       };
+      const applicationId = typeof app.id === "string" ? app.id : undefined;
 
       if (Array.isArray(app.submissions)) {
         for (const sub of app.submissions) {
           if (isRecord(sub)) {
-            pushUnique(normalizeSubmissionRecord(sub, fallbackCandidate, stageById));
+            pushUnique(
+              normalizeSubmissionRecord(sub, fallbackCandidate, stageById, applicationId),
+            );
           }
         }
       } else if (isRecord(app.submission)) {
-        pushUnique(normalizeSubmissionRecord(app.submission, fallbackCandidate, stageById));
+        pushUnique(
+          normalizeSubmissionRecord(app.submission, fallbackCandidate, stageById, applicationId),
+        );
       }
     }
   }
@@ -531,6 +565,11 @@ export default function AssessmentsPage() {
         },
       );
 
+      const savedScores = saved.scores.map((item) => ({
+        criterionId: item.criterionId,
+        score: item.score,
+      }));
+
       setSubmissions((prev) =>
         prev.map((sub) =>
           sub.id === activeSubmission.id
@@ -542,7 +581,7 @@ export default function AssessmentsPage() {
                   totalScore: saved.totalScore,
                   notes: saved.notes,
                   assessedAt: saved.assessedAt,
-                  scores: saved.scores,
+                  scores: savedScores,
                 },
               }
             : sub,
@@ -550,8 +589,28 @@ export default function AssessmentsPage() {
       );
 
       setSubmitSuccess(
-        `Penilaian berhasil disimpan dengan skor akhir ${saved.totalScore.toFixed(2)}.`,
+        `Penilaian berhasil disimpan dengan skor akhir ${Number(saved.totalScore).toFixed(2)}.`,
       );
+
+      // Ambil ulang detail tantangan agar status tahap, kunci rubrik, dan penilaian
+      // ditampilkan dari sumber server yang terbaru.
+      if (selectedChallengeId) {
+        try {
+          const refreshed = await fetchChallengeDetailData(selectedChallengeId);
+          setStages(refreshed.stages);
+          setSubmissions(refreshed.submissions);
+          setScoresBySubmission((prev) =>
+            hydrateAssessedScores(prev, refreshed.submissions),
+          );
+          setSelectedSubmissionId((prev) =>
+            prev && refreshed.submissions.some((s) => s.id === prev)
+              ? prev
+              : (refreshed.submissions[0]?.id ?? ""),
+          );
+        } catch {
+          // Pertahankan state lokal yang sudah diperbarui bila refresh gagal.
+        }
+      }
     } catch (error: unknown) {
       const message =
         error instanceof ApiClientError
@@ -623,334 +682,367 @@ export default function AssessmentsPage() {
     ? getSafeRepositoryHref(activeSubmission.repositoryUrl)
     : null;
 
+  const isBusy = (isLoadingInitial || isLoadingDetail) && !loadError;
+
   return (
-    <div className="min-h-screen bg-[#f7f7f5] text-zinc-900 md:flex">
-      <RecruiterSidebar activePath="/recruiter/assessments" userName={currentUser?.name} />
-
-              {/* Header & Dropdown Tantangan */}
-      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10">
+    <AppShell role="RECRUITER" userName={currentUser?.name}>
+      <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
         <div className="mx-auto max-w-6xl">
-
-        <div className="animate-rise flex flex-col gap-4 border-b border-zinc-200/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-[11px] font-semibold tracking-[0.2em] text-emerald-600 uppercase">
-              Ruang kerja recruiter
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
-              Penilaian karya
-            </h1>
-            <p className="mt-2 text-sm text-zinc-500">
-              Nilai karya kandidat yang masuk pada tantanganmu.
-            </p>
-          </div>
-
-          <div className="w-full sm:w-72">
-            <label
-              htmlFor="challenge-select"
-              className="block text-xs font-medium text-zinc-500 mb-1.5"
-            >
-              Tantangan
-            </label>
-            <select
-              id="challenge-select"
-              value={selectedChallengeId}
-              onChange={(e) => handleChallengeChange(e.target.value)}
-              disabled={isLoadingInitial || challenges.length === 0}
-              className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 shadow-sm transition focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none disabled:bg-zinc-50 disabled:text-zinc-400"
-            >
-              {challenges.length === 0 ? (
-                <option value="">Belum ada tantangan</option>
-              ) : (
-                challenges.map((challenge) => (
-                  <option key={challenge.id} value={challenge.id}>
-                    {challenge.title}
-                  </option>
-                ))
-              )}
-            </select>
-          </div>
-        </div>
-
-        {/* State: Memuat Data */}
-        {(isLoadingInitial || isLoadingDetail) && !loadError && (
-          <div className="mt-8 rounded-3xl border border-zinc-200/80 bg-white p-12 shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)] text-center">
-            <div className="inline-block w-6 h-6 border-2 border-zinc-300 border-t-zinc-900 rounded-full animate-spin mb-3" />
-            <p className="text-sm font-medium text-zinc-700">Memuat data karya...</p>
-          </div>
-        )}
-
-        {/* State: Gagal Memuat */}
-        {!isLoadingInitial && !isLoadingDetail && loadError && (
-          <div className="mt-8 rounded-3xl border border-zinc-200/80 bg-white p-12 shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)] flex flex-col items-center justify-center text-center">
-            <div className="w-9 h-9 rounded-full border border-zinc-300 flex items-center justify-center text-zinc-600 mb-3">
-              !
-            </div>
-            <h2 className="text-sm font-semibold text-zinc-900">
-              Karya gagal dimuat
-            </h2>
-            <p className="text-xs text-zinc-500 mt-1 max-w-sm">
-              {loadError || "Terjadi kesalahan saat mengambil data."}
-            </p>
-            <button
-              type="button"
-              onClick={handleRetry}
-              className="mt-4 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-xs font-medium text-zinc-800 hover:bg-zinc-50 transition-colors"
-            >
-              Coba lagi
-            </button>
-          </div>
-        )}
-
-        {/* State: Kosong */}
-        {!isLoadingInitial &&
-          !isLoadingDetail &&
-          !loadError &&
-          submissions.length === 0 && (
-            <div className="mt-8 rounded-3xl border border-zinc-200/80 bg-white p-12 shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)] text-center">
-              <p className="text-sm font-medium text-zinc-900">
-                Belum ada karya masuk
-              </p>
-              <p className="text-xs text-zinc-500 mt-1">
-                Karya yang dikirim kandidat pada tantangan ini akan muncul di sini.
+          <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                Penilaian karya
+              </h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Nilai karya kandidat yang masuk pada tantanganmu.
               </p>
             </div>
+
+            <div className="w-full sm:w-72">
+              <Label htmlFor="challenge-select" className="mb-1.5">
+                Tantangan
+              </Label>
+              <select
+                id="challenge-select"
+                value={selectedChallengeId}
+                onChange={(e) => handleChallengeChange(e.target.value)}
+                disabled={isLoadingInitial || challenges.length === 0}
+                className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+              >
+                {challenges.length === 0 ? (
+                  <option value="">Belum ada tantangan</option>
+                ) : (
+                  challenges.map((challenge) => (
+                    <option key={challenge.id} value={challenge.id}>
+                      {challenge.title}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+          </div>
+
+          {/* State: Memuat Data */}
+          {isBusy && (
+            <Card className="mt-8" aria-busy="true">
+              <CardContent className="space-y-4 py-8">
+                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                  <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                  <span>Memuat data karya...</span>
+                </div>
+                <div className="grid gap-4 lg:grid-cols-12">
+                  <div className="space-y-2 lg:col-span-4">
+                    <Skeleton className="h-16 w-full" />
+                    <Skeleton className="h-16 w-full" />
+                  </div>
+                  <div className="space-y-3 lg:col-span-8">
+                    <Skeleton className="h-7 w-1/2" />
+                    <Skeleton className="h-20 w-full" />
+                    <Skeleton className="h-28 w-full" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           )}
 
-        {/* Tampilan Utama: Daftar Karya Masuk + Form Penilaian Rubrik */}
-        {!isLoadingInitial &&
-          !isLoadingDetail &&
-          !loadError &&
-          submissions.length > 0 &&
-          activeSubmission && (
-            <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
-              {/* Kolom Kiri: Karya Masuk */}
-              <section className="lg:sticky lg:top-24 lg:col-span-4">
-                <h2 className="text-xs font-medium text-zinc-500 mb-3">
-                  Karya masuk
+          {/* State: Gagal Memuat */}
+          {!isLoadingInitial && !isLoadingDetail && loadError && (
+            <Card className="mt-8">
+              <CardContent className="flex flex-col items-center justify-center py-10 text-center">
+                <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-destructive-bg text-destructive-fg">
+                  <CircleAlert aria-hidden="true" className="size-5" />
+                </div>
+                <h2 className="text-sm font-semibold text-foreground">
+                  Karya gagal dimuat
                 </h2>
-                <div className="space-y-1.5 rounded-3xl border border-zinc-200/80 bg-white p-2 shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)]">
-                  {submissions.map((item) => {
-                    const isSelected = item.id === activeSubmission.id;
-                    const assessed = item.status === "ASSESSED";
+                <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+                  {loadError || "Terjadi kesalahan saat mengambil data."}
+                </p>
+                <Button variant="outline" className="mt-4" onClick={handleRetry}>
+                  Coba lagi
+                </Button>
+              </CardContent>
+            </Card>
+          )}
 
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => handleSelectSubmission(item.id)}
-                        className={`w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl text-left transition-colors ${
-                          isSelected
-                            ? "bg-zinc-100 text-zinc-900"
-                            : "bg-white hover:bg-zinc-50 text-zinc-700"
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium truncate">
-                            {item.candidateName}
-                          </p>
-                          {item.stageName && (
-                            <p className="text-[11px] text-zinc-500 truncate">
-                              Tahap {item.stageOrder ?? 1} · {item.stageName}
-                            </p>
-                          )}
-                        </div>
-                        <span
-                          className={`shrink-0 text-[11px] font-medium px-2.5 py-0.5 rounded-full ${
-                            assessed
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70"
-                              : "bg-zinc-100 text-zinc-600 border border-zinc-200/70"
-                          }`}
-                        >
-                          {assessed ? "Sudah dinilai" : "Belum dinilai"}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* Kolom Kanan: Detail Karya & Form Penilaian */}
-              <section className="animate-rise min-w-0 rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)] sm:p-8 lg:col-span-8">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h2 className="text-lg font-semibold text-zinc-900">
-                      {activeSubmission.candidateName}
-                    </h2>
-                    {activeStage && (
-                      <span className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-600">
-                        Tahap {activeStage.order} · {activeStage.name}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="mt-3">
-                    <p className="text-xs text-zinc-500">Tautan repositori</p>
-                    {safeRepositoryHref ? (
-                      <a
-                        href={safeRepositoryHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-sm text-zinc-900 underline underline-offset-4 hover:text-zinc-600 mt-0.5 break-all"
-                      >
-                        <span>{activeSubmission.repositoryUrl}</span>
-                        <svg
-                          className="w-3.5 h-3.5 shrink-0"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        >
-                          <path
-                            d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </a>
-                    ) : (
-                      <p className="text-sm text-zinc-500 mt-0.5 break-all">
-                        {activeSubmission.repositoryUrl || "Tautan repositori tidak valid"}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="mt-4">
-                    <p className="text-xs text-zinc-500">Ringkasan singkat</p>
-                    <p className="text-sm text-zinc-700 leading-relaxed mt-1">
-                      {activeSubmission.summary}
-                    </p>
-                  </div>
-
-                  {/* Panel Ringkasan AI & Fallback */}
-                  <AiSummaryPanel
-                    key={activeSubmission.id}
-                    submissionId={activeSubmission.id}
-                  />
-                </div>
-
-                <hr className="my-6 border-zinc-200" />
-
-                {/* Penilaian Rubrik */}
-                <div>
-                  <h3 className="text-base font-semibold text-zinc-900">
-                    Penilaian rubrik
-                  </h3>
-                  <p className="text-xs text-zinc-500 mt-0.5">
-                    Beri nilai 1 sampai 5 untuk setiap kriteria.
+          {/* State: Kosong */}
+          {!isLoadingInitial &&
+            !isLoadingDetail &&
+            !loadError &&
+            submissions.length === 0 && (
+              <Card className="mt-8">
+                <CardContent className="py-10 text-center">
+                  <p className="text-sm font-semibold text-foreground">
+                    Belum ada karya masuk
                   </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Karya yang dikirim kandidat pada tantangan ini akan muncul di sini.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
 
-                  <div className="mt-4 divide-y divide-zinc-100">
-                    {criteria.map((criterion) => {
-                      const selectedValue = activeScores[criterion.id];
+          {/* Tampilan Utama: Daftar Karya Masuk + Form Penilaian Rubrik */}
+          {!isLoadingInitial &&
+            !isLoadingDetail &&
+            !loadError &&
+            submissions.length > 0 &&
+            activeSubmission && (
+              <>
+                <div className="mt-6 lg:hidden">
+                  <Label htmlFor="submission-select" className="mb-1.5">
+                    Pilih kiriman karya
+                  </Label>
+                  <select
+                    id="submission-select"
+                    value={activeSubmission.id}
+                    onChange={(e) => handleSelectSubmission(e.target.value)}
+                    disabled={isSubmitting}
+                    className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:bg-muted"
+                  >
+                    {submissions.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.candidateName}
+                        {item.stageName ? ` — Tahap ${item.stageOrder ?? 1} ${item.stageName}` : ""}
+                        {item.status === "ASSESSED" ? " (sudah dinilai)" : " (belum dinilai)"}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-                      return (
-                        <div
-                          key={criterion.id}
-                          className="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-                        >
-                          <div>
-                            <p className="text-sm font-medium text-zinc-900">
-                              {criterion.name}
-                            </p>
-                            <p className="text-xs text-zinc-500 mt-0.5">
-                              Bobot {criterion.weight}%
+                <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+                  {/* Kolom Kiri: Karya Masuk */}
+                  <section className="hidden lg:sticky lg:top-20 lg:col-span-4 lg:block">
+                    <h2 className="mb-3 text-sm font-semibold text-foreground">
+                      Karya masuk
+                    </h2>
+                    <Card className="[--card-spacing:--spacing(2)]">
+                      <CardContent className="space-y-1">
+                        {submissions.map((item) => {
+                          const isSelected = item.id === activeSubmission.id;
+                          const assessed = item.status === "ASSESSED";
+
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => handleSelectSubmission(item.id)}
+                              className={cn(
+                                "flex w-full items-center justify-between gap-3 rounded-md px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                                isSelected
+                                  ? "bg-secondary text-foreground"
+                                  : "text-foreground/80 hover:bg-muted"
+                              )}
+                            >
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-medium">
+                                  {item.candidateName}
+                                </p>
+                                {item.stageName && (
+                                  <p className="truncate text-xs text-muted-foreground">
+                                    Tahap {item.stageOrder ?? 1} · {item.stageName}
+                                  </p>
+                                )}
+                              </div>
+                              <Badge variant={assessed ? "success" : "secondary"} className="shrink-0">
+                                {assessed ? "Sudah dinilai" : "Belum dinilai"}
+                              </Badge>
+                            </button>
+                          );
+                        })}
+                      </CardContent>
+                    </Card>
+                  </section>
+
+                  {/* Kolom Kanan: Detail Karya & Form Penilaian */}
+                  <section className="min-w-0 lg:col-span-8">
+                    <Card>
+                      <CardContent className="space-y-6">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <h2 className="text-lg font-semibold text-foreground">
+                              {activeSubmission.candidateName}
+                            </h2>
+                            {activeStage && (
+                              <Badge variant="outline">
+                                Tahap {activeStage.order} · {activeStage.name}
+                              </Badge>
+                            )}
+                            {activeSubmission.applicationId ? (
+                              <Button asChild variant="outline" className="h-10 sm:ml-auto sm:h-9">
+                                <Link
+                                  href={`/recruiter/applications/${activeSubmission.applicationId}`}
+                                >
+                                  <ClipboardList aria-hidden="true" className="size-4" />
+                                  Ringkasan &amp; Audit Log
+                                </Link>
+                              </Button>
+                            ) : null}
+                          </div>
+
+                          <div className="mt-4">
+                            <p className="text-xs text-muted-foreground">Tautan repositori</p>
+                            {safeRepositoryHref ? (
+                              <a
+                                href={safeRepositoryHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-1 inline-flex items-start gap-1.5 break-all text-sm text-foreground underline underline-offset-4 hover:text-foreground/80"
+                              >
+                                <span>{activeSubmission.repositoryUrl}</span>
+                                <ExternalLink aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                              </a>
+                            ) : (
+                              <p className="mt-1 break-all text-sm text-muted-foreground">
+                                {activeSubmission.repositoryUrl || "Tautan repositori tidak valid"}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="mt-4">
+                            <p className="text-xs text-muted-foreground">Ringkasan singkat</p>
+                            <p className="mt-1 text-sm leading-relaxed text-foreground/85">
+                              {activeSubmission.summary}
                             </p>
                           </div>
 
-                          <div
-                            className="inline-flex items-center gap-1.5 bg-zinc-50 p-1 rounded-full border border-zinc-200/80 self-start sm:self-auto"
-                            role="group"
-                            aria-label={`Nilai untuk ${criterion.name}`}
-                          >
-                            {[1, 2, 3, 4, 5].map((num) => {
-                              const isChosen = selectedValue === num;
+                          {/* Panel Ringkasan AI & Fallback */}
+                          <AiSummaryPanel
+                            key={activeSubmission.id}
+                            submissionId={activeSubmission.id}
+                          />
+                        </div>
+
+                        <Separator />
+
+                        {/* Penilaian Rubrik */}
+                        <div>
+                          <h3 className="text-base font-semibold text-foreground">
+                            Penilaian rubrik
+                          </h3>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Beri nilai 1 sampai 5 untuk setiap kriteria.
+                          </p>
+
+                          <div className="mt-4 divide-y divide-border">
+                            {criteria.map((criterion) => {
+                              const selectedValue = activeScores[criterion.id];
+
                               return (
-                                <button
-                                  key={num}
-                                  type="button"
-                                  disabled={isAlreadyAssessed || isSubmitting}
-                                  onClick={() =>
-                                    handleSelectScore(criterion.id, num)
-                                  }
-                                  className={`w-8 h-8 rounded-full text-xs font-medium transition-colors ${
-                                    isChosen
-                                      ? "bg-zinc-900 text-white"
-                                      : "text-zinc-600 hover:bg-zinc-200/70"
-                                  } disabled:cursor-not-allowed`}
+                                <div
+                                  key={criterion.id}
+                                  className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
                                 >
-                                  {num}
-                                </button>
+                                  <div>
+                                    <p className="text-sm font-medium text-foreground">
+                                      {criterion.name}
+                                    </p>
+                                    <p className="mt-0.5 font-mono text-xs text-muted-foreground tabular-nums">
+                                      Bobot {criterion.weight}%
+                                      {criterion.minScore !== undefined
+                                        ? ` · Min ${criterion.minScore}`
+                                        : ""}
+                                    </p>
+                                  </div>
+
+                                  <ToggleGroup
+                                    type="single"
+                                    value={
+                                      selectedValue !== undefined ? String(selectedValue) : ""
+                                    }
+                                    onValueChange={(value) => {
+                                      if (value) {
+                                        handleSelectScore(criterion.id, Number(value));
+                                      }
+                                    }}
+                                    disabled={isAlreadyAssessed || isSubmitting}
+                                    aria-label={`Nilai untuk ${criterion.name}`}
+                                    className="gap-1 self-start rounded-lg border border-border bg-muted/50 p-1 sm:self-auto"
+                                  >
+                                    {[1, 2, 3, 4, 5].map((num) => (
+                                      <ToggleGroupItem
+                                        key={num}
+                                        value={String(num)}
+                                        aria-label={`Nilai ${num} dari 5 untuk ${criterion.name}`}
+                                        className="size-10 rounded-md p-0 font-mono text-xs tabular-nums"
+                                      >
+                                        {num}
+                                      </ToggleGroupItem>
+                                    ))}
+                                  </ToggleGroup>
+                                </div>
                               );
                             })}
                           </div>
+
+                          {/* Box Skor Akhir */}
+                          <div className="mt-4 flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/30 px-4 py-4">
+                            <div>
+                              <p className="text-sm font-medium text-foreground">Skor akhir</p>
+                              <p className="mt-0.5 text-xs text-muted-foreground">
+                                Dihitung otomatis dari nilai dan bobot setiap kriteria, skala
+                                0 sampai 100.
+                              </p>
+                            </div>
+                            <div className="shrink-0 text-right">
+                              <span className="font-mono text-2xl font-semibold tracking-tight text-foreground tabular-nums sm:text-3xl">
+                                {previewScore.toFixed(2)}
+                              </span>
+                              <span className="ml-1 font-mono text-xs text-muted-foreground">
+                                /100
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* State: Gagal Menyimpan */}
+                          {submitError && (
+                            <Alert variant="destructive" className="mt-4">
+                              <CircleAlert aria-hidden="true" />
+                              <AlertDescription className="text-destructive-fg">
+                                {submitError}
+                              </AlertDescription>
+                            </Alert>
+                          )}
+
+                          {/* Konfirmasi Berhasil Disimpan */}
+                          {submitSuccess && (
+                            <Alert variant="success" role="status" className="mt-4">
+                              <Check aria-hidden="true" />
+                              <AlertDescription className="text-success-fg">
+                                {submitSuccess}
+                              </AlertDescription>
+                            </Alert>
+                          )}
+
+                          {/* Tombol Simpan Penilaian */}
+                          <div className="mt-5 flex justify-end">
+                            {isAlreadyAssessed ? (
+                              <Badge variant="success" className="h-9 px-3">
+                                <Check aria-hidden="true" className="size-4" />
+                                Penilaian sudah tersimpan
+                              </Badge>
+                            ) : (
+                              <Button
+                                type="button"
+                                onClick={() => void handleSubmitAssessment()}
+                                disabled={isSubmitting || !allCriteriaSelected}
+                              >
+                                {isSubmitting ? (
+                                  <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                                ) : null}
+                                {isSubmitting ? "Menyimpan..." : "Simpan penilaian"}
+                              </Button>
+                            )}
+                          </div>
                         </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Box Skor Akhir */}
-                  <div className="mt-4 rounded-2xl border border-zinc-200/80 bg-zinc-50 px-5 py-4 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-sm font-medium text-zinc-900">
-                        Skor akhir
-                      </p>
-                      <p className="text-xs text-zinc-500 mt-0.5">
-                        Dihitung otomatis dari nilai dan bobot setiap kriteria,
-                        skala 0 sampai 100.
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <span className="text-3xl font-semibold tracking-tight text-zinc-900">
-                        {previewScore.toFixed(2)}
-                      </span>
-                      <span className="text-xs text-zinc-400 ml-1">/100</span>
-                    </div>
-                  </div>
-
-                  {/* State: Gagal Menyimpan */}
-                  {submitError && (
-                    <div
-                      role="alert"
-                      className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 flex items-center gap-2"
-                    >
-                      <span className="font-bold">!</span>
-                      <span>{submitError}</span>
-                    </div>
-                  )}
-
-                  {/* Konfirmasi Berhasil Disimpan */}
-                  {submitSuccess && (
-                    <div
-                      role="status"
-                      className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700"
-                    >
-                      {submitSuccess}
-                    </div>
-                  )}
-
-                  {/* Tombol Simpan Penilaian */}
-                  <div className="mt-5 flex justify-end">
-                    {isAlreadyAssessed ? (
-                      <span className="inline-flex items-center px-4 py-2 rounded-lg bg-zinc-100 text-zinc-600 text-xs font-medium">
-                        Penilaian sudah tersimpan
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => void handleSubmitAssessment()}
-                        disabled={isSubmitting || !allCriteriaSelected}
-                        className="rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white shadow-[0_12px_28px_-14px_rgba(24,24,27,0.8)] transition-all hover:bg-zinc-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-zinc-400"
-                      >
-                        {isSubmitting ? "Menyimpan..." : "Simpan penilaian"}
-                      </button>
-                    )}
-                  </div>
+                      </CardContent>
+                    </Card>
+                  </section>
                 </div>
-              </section>
-            </div>
-          )}
+              </>
+            )}
         </div>
       </main>
-    </div>
+    </AppShell>
   );
 }

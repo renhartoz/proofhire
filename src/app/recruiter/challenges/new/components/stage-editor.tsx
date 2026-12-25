@@ -1,7 +1,20 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { RubricEditor } from "./rubric-editor";
 import type { StageDraft } from "./type";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 interface StageEditorProps {
   stage: StageDraft;
@@ -38,95 +51,91 @@ export function StageEditor({
   const instructionsId = `stage-${stage.key}-instructions`;
 
   return (
-    <section className="animate-rise space-y-5 rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)] sm:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold tracking-[0.18em] text-emerald-600 uppercase">
-            Tahap {stageNumber}
-          </p>
-          <h2 className="mt-1 text-sm font-semibold text-zinc-900">
+    <Card>
+      <CardHeader className="gap-2 sm:grid-cols-[1fr_auto]">
+        <div className="min-w-0 space-y-1.5">
+          <Badge variant="outline">Tahap {stageNumber}</Badge>
+          <CardTitle>
             {stage.name.trim() || `Tahap ${stageNumber}`}
-          </h2>
-          <p className="mt-1 text-xs text-zinc-500">
+          </CardTitle>
+          <CardDescription>
             Satu tahap pengerjaan dengan ambang lulus dan rubrik penilaiannya sendiri.
-          </p>
+          </CardDescription>
         </div>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           disabled={disabled || totalStages <= 1}
           onClick={onRemoveStage}
           aria-label={`Hapus tahap ${stageNumber}`}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-zinc-200 disabled:hover:bg-transparent disabled:hover:text-zinc-500"
+          className="justify-self-start text-muted-foreground hover:text-destructive-fg sm:justify-self-end"
         >
-          <span aria-hidden="true">×</span>
+          <Trash2 aria-hidden="true" className="size-4" />
           <span>Hapus tahap</span>
-        </button>
-      </div>
+        </Button>
+      </CardHeader>
 
-      <div className="grid gap-4 sm:grid-cols-12">
-        <div className="sm:col-span-7">
-          <label htmlFor={nameId} className="mb-1.5 block text-xs font-medium text-zinc-700">
-            Nama tahap
-          </label>
-          <input
-            id={nameId}
-            type="text"
+      <CardContent className="space-y-5">
+        <div className="grid gap-4 sm:grid-cols-12">
+          <div className="space-y-1.5 sm:col-span-7">
+            <Label htmlFor={nameId}>Nama tahap</Label>
+            <Input
+              id={nameId}
+              type="text"
+              disabled={disabled}
+              value={stage.name}
+              onChange={(e) => onStageChange("name", e.target.value)}
+              placeholder={`Tahap ${stageNumber} (mis. Penyaringan)`}
+            />
+          </div>
+
+          <div className="space-y-1.5 sm:col-span-5">
+            <Label htmlFor={thresholdId}>Ambang lulus</Label>
+            <div className="relative">
+              <Input
+                id={thresholdId}
+                type="number"
+                min={0}
+                max={100}
+                step={1}
+                disabled={disabled}
+                value={stage.passThreshold}
+                onChange={(e) => onStageChange("passThreshold", e.target.value)}
+                placeholder="70"
+                className="pr-8 font-mono tabular-nums"
+              />
+              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">
+                %
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Nilai minimum 0–100 agar kandidat lulus.
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor={instructionsId}>Instruksi tugas</Label>
+          <Textarea
+            id={instructionsId}
+            rows={4}
             disabled={disabled}
-            value={stage.name}
-            onChange={(e) => onStageChange("name", e.target.value)}
-            placeholder={`Tahap ${stageNumber} (mis. Penyaringan)`}
-            className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 shadow-sm transition placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none disabled:bg-zinc-50 disabled:opacity-70"
+            value={stage.instructions}
+            onChange={(e) => onStageChange("instructions", e.target.value)}
+            placeholder="Langkah pengerjaan, spesifikasi teknis, dan kriteria repository..."
           />
         </div>
 
-        <div className="sm:col-span-5">
-          <label htmlFor={thresholdId} className="mb-1.5 block text-xs font-medium text-zinc-700">
-            Ambang lulus
-          </label>
-          <div className="relative">
-            <input
-              id={thresholdId}
-              type="number"
-              min={0}
-              max={100}
-              step={1}
-              disabled={disabled}
-              value={stage.passThreshold}
-              onChange={(e) => onStageChange("passThreshold", e.target.value)}
-              placeholder="70"
-              className="w-full rounded-xl border border-zinc-200 bg-white py-2.5 pr-8 pl-4 text-sm text-zinc-900 shadow-sm transition focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none disabled:bg-zinc-50 disabled:opacity-70"
-            />
-            <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-xs text-zinc-400">
-              %
-            </span>
-          </div>
-          <p className="mt-1 text-[11px] text-zinc-500">Nilai minimum 0–100 agar kandidat lulus.</p>
-        </div>
-      </div>
-
-      <div>
-        <label htmlFor={instructionsId} className="mb-1.5 block text-xs font-medium text-zinc-700">
-          Instruksi tugas
-        </label>
-        <textarea
-          id={instructionsId}
-          rows={4}
+        <RubricEditor
+          criteria={stage.criteria}
+          totalWeight={totalWeight}
           disabled={disabled}
-          value={stage.instructions}
-          onChange={(e) => onStageChange("instructions", e.target.value)}
-          placeholder="Langkah pengerjaan, spesifikasi teknis, dan kriteria repository..."
-          className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 shadow-sm transition placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none disabled:bg-zinc-50 disabled:opacity-70"
+          onAdd={onAddCriterion}
+          onRemove={onRemoveCriterion}
+          onChange={onCriterionChange}
         />
-      </div>
-
-      <RubricEditor
-        criteria={stage.criteria}
-        totalWeight={totalWeight}
-        disabled={disabled}
-        onAdd={onAddCriterion}
-        onRemove={onRemoveCriterion}
-        onChange={onCriterionChange}
-      />
-    </section>
+      </CardContent>
+    </Card>
   );
 }

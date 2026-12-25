@@ -1,6 +1,11 @@
 "use client";
 
+import { RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ApiClientError, apiFetch } from "@/lib/api-client";
 import type { AiSummaryDto } from "@/lib/ai-summary-utils";
 
@@ -111,84 +116,69 @@ export function AiSummaryPanel({ submissionId }: AiSummaryPanelProps) {
   };
 
   return (
-    <div className="mt-6 rounded-2xl border border-zinc-200/80 bg-white p-5">
+    <section
+      aria-label="Ringkasan AI"
+      className="mt-6 rounded-lg border border-border bg-muted/30 p-4 sm:p-5"
+    >
       {/* Header Panel */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-zinc-900">AI summary</h3>
+          <div className="flex items-center gap-2">
+            <Sparkles aria-hidden="true" className="size-4 text-muted-foreground" />
+            <h3 className="text-sm font-semibold text-foreground">AI summary</h3>
+            <Badge variant="outline">Informatif</Badge>
+          </div>
           {status === "generating" && (
-            <p className="mt-0.5 text-xs text-zinc-500">Generating summary...</p>
+            <p className="mt-1 text-xs text-muted-foreground">Membuat ringkasan...</p>
           )}
           {status === "checking" && (
-            <p className="mt-0.5 text-xs text-zinc-500">Memeriksa ringkasan tersimpan...</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Memeriksa ringkasan tersimpan...
+            </p>
           )}
         </div>
 
         {(status === "ready" || status === "fallback") && (
-          <button
+          <Button
             type="button"
+            variant="outline"
+            className="h-10 sm:h-9"
             onClick={() => void handleGenerate(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 active:scale-[0.98]"
           >
-            <svg
-              className="h-3.5 w-3.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path
-                d="M21 12a9 9 0 11-2.64-6.36M21 3v6h-6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <RefreshCw aria-hidden="true" className="size-3.5" />
             <span>Regenerate</span>
-          </button>
+          </Button>
         )}
       </div>
 
       {/* State 1: Belum dibuat */}
       {status === "idle" && (
         <div className="mt-3">
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => void handleGenerate(false)}
-            className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-50 active:scale-[0.98]"
           >
-            <svg
-              className="h-3.5 w-3.5 text-zinc-500"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path
-                d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <Sparkles aria-hidden="true" className="size-3.5" />
             <span>Generate summary</span>
-          </button>
+          </Button>
         </div>
       )}
 
       {/* State 2: Loading / Skeleton */}
       {(status === "checking" || status === "generating") && (
-        <div className="mt-4 animate-pulse space-y-3" aria-busy="true">
-          <div className="h-2.5 w-16 rounded bg-zinc-200/80" />
+        <div className="mt-4 space-y-3" aria-busy="true">
+          <Skeleton className="h-3 w-16" />
           <div className="flex flex-wrap gap-2">
-            <div className="h-6 w-12 rounded-md bg-zinc-200/80" />
-            <div className="h-6 w-16 rounded-md bg-zinc-200/80" />
-            <div className="h-6 w-20 rounded-md bg-zinc-200/80" />
+            <Skeleton className="h-6 w-12 rounded-full" />
+            <Skeleton className="h-6 w-16 rounded-full" />
+            <Skeleton className="h-6 w-20 rounded-full" />
           </div>
           <div className="space-y-2 pt-1">
-            <div className="h-2.5 w-24 rounded bg-zinc-200/80" />
-            <div className="h-2.5 w-5/6 rounded bg-zinc-200/80" />
-            <div className="h-2.5 w-4/6 rounded bg-zinc-200/80" />
-            <div className="h-2.5 w-3/6 rounded bg-zinc-200/80" />
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-3 w-5/6" />
+            <Skeleton className="h-3 w-4/6" />
+            <Skeleton className="h-3 w-3/6" />
           </div>
         </div>
       )}
@@ -196,61 +186,62 @@ export function AiSummaryPanel({ submissionId }: AiSummaryPanelProps) {
       {/* State 3: Berhasil / Cache Tersedia */}
       {status === "ready" && summary && (
         <div className="mt-4 space-y-4">
-          {/* Tech stack */}
           <div>
-            <p className="text-xs font-medium text-zinc-500">Tech stack</p>
+            <p className="text-xs font-medium text-muted-foreground">Tech stack</p>
             {summary.mentionedStack.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {summary.mentionedStack.map((stack) => (
-                  <span
-                    key={stack}
-                    className="rounded-md border border-zinc-200/80 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-700"
-                  >
+                  <Badge key={stack} variant="outline">
                     {stack}
-                  </span>
+                  </Badge>
                 ))}
               </div>
             ) : (
-              <p className="mt-1 text-xs text-zinc-400">Tidak disebutkan secara eksplisit.</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Tidak disebutkan secara eksplisit.
+              </p>
             )}
           </div>
 
-          {/* Claimed features */}
           <div>
-            <p className="text-xs font-medium text-zinc-500">Claimed features</p>
+            <p className="text-xs font-medium text-muted-foreground">Claimed features</p>
             {summary.claimedFeatures.length > 0 ? (
-              <ul className="mt-1.5 space-y-1 text-sm text-zinc-700">
+              <ul className="mt-1.5 space-y-1 text-sm text-foreground/85">
                 {summary.claimedFeatures.map((feature) => (
                   <li key={feature} className="flex items-start gap-2">
-                    <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-zinc-400" />
+                    <span className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground" />
                     <span>{feature}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-1 text-xs text-zinc-400">Belum ada klaim fitur terdeteksi.</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Belum ada klaim fitur terdeteksi.
+              </p>
             )}
           </div>
 
-          {/* Perlu diverifikasi */}
           <div>
-            <p className="text-xs font-medium text-zinc-500">Perlu diverifikasi</p>
+            <p className="text-xs font-medium text-muted-foreground">
+              Perlu diverifikasi
+            </p>
             {summary.manualVerificationItems.length > 0 ? (
-              <ul className="mt-1.5 space-y-1 text-sm text-zinc-700">
+              <ul className="mt-1.5 space-y-1 text-sm text-foreground/85">
                 {summary.manualVerificationItems.map((item) => (
                   <li key={item} className="flex items-start gap-2">
-                    <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-zinc-400" />
+                    <span className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground" />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-1 text-xs text-zinc-400">Tidak ada catatan verifikasi khusus.</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Tidak ada catatan verifikasi khusus.
+              </p>
             )}
           </div>
 
-          {/* Footer timestamp & sumber README */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 text-[11px] text-zinc-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 font-mono text-[11px] text-muted-foreground">
             <span>{formatGeneratedDate(summary.generatedAt)}</span>
             {!summary.sourceReadmeFetched && (
               <span>Disusun dari ringkasan kandidat (README tidak dapat diakses)</span>
@@ -261,21 +252,16 @@ export function AiSummaryPanel({ submissionId }: AiSummaryPanelProps) {
 
       {/* State 4: Fallback saat AI gagal */}
       {status === "fallback" && (
-        <div
-          role="alert"
-          className="mt-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700"
-        >
-          <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-red-300 text-[10px] font-bold">
-            !
-          </span>
-          <div>
-            <p className="font-medium">AI summary tidak tersedia.</p>
-            {fallbackReason && (
-              <p className="mt-0.5 text-red-600/90">{fallbackReason}</p>
-            )}
-          </div>
-        </div>
+        <Alert variant="destructive" className="mt-3">
+          <TriangleAlert aria-hidden="true" />
+          <AlertTitle>AI summary tidak tersedia.</AlertTitle>
+          {fallbackReason ? (
+            <AlertDescription className="text-destructive-fg/90">
+              {fallbackReason}
+            </AlertDescription>
+          ) : null}
+        </Alert>
       )}
-    </div>
+    </section>
   );
 }

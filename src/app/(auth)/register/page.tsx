@@ -3,11 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type SubmitEvent } from "react";
+import { AuthErrorAlert } from "../_components/auth-error-alert";
+import type { AuthResponse } from "../_types";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { ApiClientError, apiFetch } from "@/lib/api-client";
 import { getRoleHome } from "@/lib/auth-routes";
 import type { ErrorDetail } from "@/lib/errors";
-import { AuthErrorAlert } from "../_components/auth-error-alert";
-import type { AuthResponse } from "../_types";
 
 type RegisterRole = "CANDIDATE" | "RECRUITER";
 
@@ -87,18 +91,16 @@ export default function RegisterPage() {
   return (
     <div>
       <header className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">Daftar</h1>
-        <p className="mt-1 text-sm text-zinc-500">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Daftar</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
           Buat akun ProofHire untuk mulai menggunakan platform.
         </p>
       </header>
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <div>
-          <label htmlFor="name" className="mb-1.5 block text-xs font-medium text-zinc-700">
-            Nama Lengkap
-          </label>
-          <input
+        <div className="space-y-1.5">
+          <Label htmlFor="name">Nama Lengkap</Label>
+          <Input
             id="name"
             name="name"
             type="text"
@@ -108,15 +110,12 @@ export default function RegisterPage() {
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Nama lengkap"
-            className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 shadow-sm transition placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none disabled:bg-zinc-50 disabled:opacity-70"
           />
         </div>
 
-        <div>
-          <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-zinc-700">
-            Email
-          </label>
-          <input
+        <div className="space-y-1.5">
+          <Label htmlFor="email">Email</Label>
+          <Input
             id="email"
             name="email"
             type="email"
@@ -126,15 +125,12 @@ export default function RegisterPage() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="nama@email.com"
-            className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 shadow-sm transition placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none disabled:bg-zinc-50 disabled:opacity-70"
           />
         </div>
 
-        <div>
-          <label htmlFor="password" className="mb-1.5 block text-xs font-medium text-zinc-700">
-            Password
-          </label>
-          <input
+        <div className="space-y-1.5">
+          <Label htmlFor="password">Password</Label>
+          <Input
             id="password"
             name="password"
             type="password"
@@ -147,9 +143,8 @@ export default function RegisterPage() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             placeholder="Minimal 8 karakter"
-            className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 shadow-sm transition placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none disabled:bg-zinc-50 disabled:opacity-70"
           />
-          <p id="password-hint" className="mt-1 text-xs text-zinc-500">
+          <p id="password-hint" className="text-xs text-muted-foreground">
             Gunakan 8–72 karakter.
           </p>
         </div>
@@ -159,17 +154,17 @@ export default function RegisterPage() {
           aria-describedby="role-note"
           aria-invalid={invalidFields.has("role") || undefined}
         >
-          <legend className="mb-1.5 block text-xs font-medium text-zinc-700">Peran</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <legend className="mb-1.5 text-xs font-medium text-foreground">Peran</legend>
+          <div className="grid gap-2.5 sm:grid-cols-2">
             {ROLE_OPTIONS.map((option) => {
               const isSelected = role === option.value;
               return (
                 <label
                   key={option.value}
-                  className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3.5 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-zinc-900 has-[:focus-visible]:ring-offset-2 ${
+                  className={`flex min-h-16 cursor-pointer items-start gap-2.5 rounded-lg border px-3.5 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background ${
                     isSelected
-                      ? "border-zinc-900 bg-zinc-50"
-                      : "border-zinc-200 bg-white hover:border-zinc-300"
+                      ? "border-primary bg-muted"
+                      : "border-border bg-card hover:border-foreground/25"
                   }`}
                 >
                   <input
@@ -178,11 +173,13 @@ export default function RegisterPage() {
                     value={option.value}
                     checked={isSelected}
                     onChange={() => setRole(option.value)}
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-zinc-900 focus-visible:outline-none"
+                    className="mt-0.5 size-4 shrink-0 accent-primary focus-visible:outline-none"
                   />
                   <span className="block">
-                    <span className="block text-sm font-medium text-zinc-900">{option.label}</span>
-                    <span className="mt-0.5 block text-xs text-zinc-500">
+                    <span className="block text-sm font-medium text-foreground">
+                      {option.label}
+                    </span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
                       {option.description}
                     </span>
                   </span>
@@ -190,34 +187,30 @@ export default function RegisterPage() {
               );
             })}
           </div>
-          <p id="role-note" className="mt-1.5 text-xs text-zinc-500">
+          <p id="role-note" className="mt-1.5 text-xs text-muted-foreground">
             Peran tidak dapat diubah setelah mendaftar.
           </p>
         </fieldset>
 
         {successMessage ? (
-          <div
-            role="status"
-            className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-          >
-            {successMessage}
-          </div>
+          <Alert variant="success">
+            <AlertDescription className="text-success-fg">{successMessage}</AlertDescription>
+          </Alert>
         ) : null}
 
         <AuthErrorAlert message={errorMessage} details={errorDetails} />
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="h-11 w-full rounded-xl bg-zinc-900 px-4 text-sm font-medium text-white shadow-[0_12px_28px_-14px_rgba(24,24,27,0.7)] transition-all hover:bg-zinc-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-zinc-400"
-        >
+        <Button type="submit" disabled={isSubmitting} className="h-11 w-full">
           {successMessage ? "Mengalihkan..." : isSubmitting ? "Mendaftar..." : "Daftar"}
-        </button>
+        </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-zinc-500">
+      <p className="mt-6 text-center text-sm text-muted-foreground">
         Sudah punya akun?{" "}
-        <Link href="/login" className="font-medium text-zinc-900 hover:underline">
+        <Link
+          href="/login"
+          className="font-medium text-foreground underline-offset-4 hover:underline"
+        >
           Masuk
         </Link>
       </p>

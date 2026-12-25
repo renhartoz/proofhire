@@ -1,17 +1,21 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface LogoutButtonProps {
   variant?: "full" | "compact";
+  className?: string;
 }
 
 /**
  * Tombol keluar bersama untuk area recruiter dan kandidat.
  * Memanggil POST /api/auth/logout lalu mengarahkan kembali ke halaman masuk.
  */
-export function LogoutButton({ variant = "full" }: LogoutButtonProps) {
+export function LogoutButton({ variant = "full", className }: LogoutButtonProps) {
   const router = useRouter();
   const [isPending, setIsPending] = useState(false);
 
@@ -32,60 +36,34 @@ export function LogoutButton({ variant = "full" }: LogoutButtonProps) {
     }
   }
 
-  const baseClassName =
-    "inline-flex items-center justify-center gap-2 text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 disabled:cursor-not-allowed disabled:opacity-50";
-
   if (variant === "compact") {
     return (
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="icon"
         onClick={() => void handleLogout()}
         disabled={isPending}
         aria-label="Keluar dari akun"
         title="Keluar"
-        className={`${baseClassName} h-9 w-9 rounded-xl border border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50`}
+        className={className}
       >
-        <svg
-          aria-hidden="true"
-          className="h-4 w-4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.75}
-          viewBox="0 0 24 24"
-        >
-          <path
-            d="M15 17l5-5-5-5M20 12H9M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </button>
+        <LogOut aria-hidden="true" className="size-4" />
+      </Button>
     );
   }
 
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
       onClick={() => void handleLogout()}
       disabled={isPending}
       aria-label="Keluar dari akun"
-      className={`${baseClassName} w-full rounded-xl border border-zinc-200/80 bg-white px-3 py-2.5 hover:border-zinc-300 hover:bg-zinc-50`}
+      className={cn("justify-start", className)}
     >
-      <svg
-        aria-hidden="true"
-        className="h-4 w-4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.75}
-        viewBox="0 0 24 24"
-      >
-        <path
-          d="M15 17l5-5-5-5M20 12H9M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <LogOut aria-hidden="true" className="size-4" />
       <span>{isPending ? "Keluar..." : "Keluar"}</span>
-    </button>
+    </Button>
   );
 }
