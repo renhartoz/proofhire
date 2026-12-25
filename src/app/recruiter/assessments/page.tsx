@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { AiSummaryPanel } from "@/app/recruiter/assessments/_components/ai-summary-panel";
 import { RecruiterSidebar } from "@/app/recruiter/challenges/new/components/recruiter-sidebar";
 import { ApiClientError, apiFetch } from "@/lib/api-client";
 
@@ -17,6 +18,13 @@ interface CriterionItem {
   description?: string | null;
   weight: number;
   maxScore?: number;
+}
+
+interface StageInfo {
+  id: string;
+  name: string;
+  order: number;
+  criteria: CriterionItem[];
 }
 
 interface AssessmentScoreDetail {
@@ -41,6 +49,9 @@ interface SubmissionItem {
   submittedAt?: string;
   status: "SUBMITTED" | "ASSESSED";
   assessment: ExistingAssessment | null;
+  stageId?: string;
+  stageName?: string;
+  stageOrder?: number;
 }
 
 interface ChallengeSummary {
@@ -148,7 +159,7 @@ function parseAssessment(raw: unknown): ExistingAssessment | null {
 function normalizeSubmissionRecord(
   sub: Record<string, unknown>,
   fallbackCandidate?: { name?: string; email?: string },
-  fallbackAppStatus?: string,
+  stageById?: Map<string, StageInfo>,
 ): SubmissionItem | null {
   if (typeof sub.id !== "string") return null;
 
@@ -170,12 +181,8 @@ function normalizeSubmissionRecord(
     "";
 
   const assessment = parseAssessment(sub.assessment);
-  const appStatus =
-    (appObj && typeof appObj.status === "string" ? appObj.status : undefined) ??
-    fallbackAppStatus;
-
-  const isAssessed =
-    assessment !== null || appStatus === "DITERIMA" || appStatus === "GUGUR";
+  const stageId = typeof sub.stageId === "string" ? sub.stageId : undefined;
+  const stage = stageId ? stageById?.get(stageId) : undefined;
 
   return {
     id: sub.id,
@@ -184,23 +191,35 @@ function normalizeSubmissionRecord(
     repositoryUrl: typeof sub.repositoryUrl === "string" ? sub.repositoryUrl : "",
     summary: typeof sub.summary === "string" ? sub.summary : "",
     submittedAt: typeof sub.submittedAt === "string" ? sub.submittedAt : undefined,
-    status: isAssessed ? "ASSESSED" : "SUBMITTED",
+    status: assessment !== null ? "ASSESSED" : "SUBMITTED",
     assessment,
+    stageId,
+    stageName: stage?.name,
+    stageOrder: stage?.order,
   };
 }
 
 function extractChallengeDetail(raw: unknown): {
-  criteria: CriterionItem[];
+  stages: StageInfo[];
   submissions: SubmissionItem[];
 } {
-  if (!isRecord(raw)) return { criteria: [], submissions: [] };
+  if (!isRecord(raw)) return { stages: [], submissions: [] };
   const challenge = isRecord(raw.challenge) ? raw.challenge : raw;
 
-  const stages = Array.isArray(challenge.stages)
+  const rawStages = Array.isArray(challenge.stages)
     ? challenge.stages.filter(isRecord)
     : [];
-  const firstStage = stages[0];
-  const criteria = extractCriteria(firstStage);
+
+  const stages: StageInfo[] = rawStages
+    .filter((s) => typeof s.id === "string" && typeof s.name === "string")
+    .map((s, index) => ({
+      id: s.id as string,
+      name: s.name as string,
+      order: typeof s.order === "number" ? s.order : index + 1,
+      criteria: extractCriteria(s),
+    }));
+
+  const stageById = new Map(stages.map((s) => [s.id, s]));
 
   const submissions: SubmissionItem[] = [];
   const seenIds = new Set<string>();
@@ -214,13 +233,15 @@ function extractChallengeDetail(raw: unknown): {
 
   if (Array.isArray(challenge.submissions)) {
     for (const entry of challenge.submissions) {
-      if (isRecord(entry)) pushUnique(normalizeSubmissionRecord(entry));
+      if (isRecord(entry)) pushUnique(normalizeSubmissionRecord(entry, undefined, stageById));
     }
   }
 
-  if (firstStage && Array.isArray(firstStage.submissions)) {
-    for (const entry of firstStage.submissions) {
-      if (isRecord(entry)) pushUnique(normalizeSubmissionRecord(entry));
+  for (const rawStage of rawStages) {
+    if (Array.isArray(rawStage.submissions)) {
+      for (const entry of rawStage.submissions) {
+        if (isRecord(entry)) pushUnique(normalizeSubmissionRecord(entry, undefined, stageById));
+      }
     }
   }
 
@@ -232,30 +253,20 @@ function extractChallengeDetail(raw: unknown): {
         name: cand && typeof cand.name === "string" ? cand.name : undefined,
         email: cand && typeof cand.email === "string" ? cand.email : undefined,
       };
-      const fallbackStatus =
-        typeof app.status === "string" ? app.status : undefined;
 
       if (Array.isArray(app.submissions)) {
         for (const sub of app.submissions) {
           if (isRecord(sub)) {
-            pushUnique(
-              normalizeSubmissionRecord(sub, fallbackCandidate, fallbackStatus),
-            );
+            pushUnique(normalizeSubmissionRecord(sub, fallbackCandidate, stageById));
           }
         }
       } else if (isRecord(app.submission)) {
-        pushUnique(
-          normalizeSubmissionRecord(
-            app.submission,
-            fallbackCandidate,
-            fallbackStatus,
-          ),
-        );
+        pushUnique(normalizeSubmissionRecord(app.submission, fallbackCandidate, stageById));
       }
     }
   }
 
-  return { criteria, submissions };
+  return { stages, submissions };
 }
 
 function hydrateAssessedScores(
@@ -305,7 +316,7 @@ async function fetchInitialContext(): Promise<{
 }
 
 async function fetchChallengeDetailData(challengeId: string): Promise<{
-  criteria: CriterionItem[];
+  stages: StageInfo[];
   submissions: SubmissionItem[];
 }> {
   const detailRes = await apiFetch<unknown>(`/api/challenges/${challengeId}`);
@@ -317,7 +328,7 @@ export default function AssessmentsPage() {
   const [challenges, setChallenges] = useState<ChallengeSummary[]>([]);
   const [selectedChallengeId, setSelectedChallengeId] = useState<string>("");
 
-  const [criteria, setCriteria] = useState<CriterionItem[]>([]);
+  const [stages, setStages] = useState<StageInfo[]>([]);
   const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
   const [selectedSubmissionId, setSelectedSubmissionId] = useState<string>("");
 
@@ -347,7 +358,7 @@ export default function AssessmentsPage() {
           setIsLoadingDetail(true);
         } else {
           setSelectedChallengeId("");
-          setCriteria([]);
+          setStages([]);
           setSubmissions([]);
         }
       })
@@ -377,7 +388,7 @@ export default function AssessmentsPage() {
     fetchChallengeDetailData(selectedChallengeId)
       .then((parsed) => {
         if (cancelled) return;
-        setCriteria(parsed.criteria);
+        setStages(parsed.stages);
         setSubmissions(parsed.submissions);
         setSubmitError(null);
         setSubmitSuccess(null);
@@ -419,6 +430,15 @@ export default function AssessmentsPage() {
     () => submissions.find((s) => s.id === selectedSubmissionId) ?? null,
     [submissions, selectedSubmissionId],
   );
+
+  const activeStage = useMemo(() => {
+    if (activeSubmission?.stageId) {
+      return stages.find((s) => s.id === activeSubmission.stageId) ?? stages[0] ?? null;
+    }
+    return stages[0] ?? null;
+  }, [stages, activeSubmission]);
+
+  const criteria = useMemo(() => activeStage?.criteria ?? [], [activeStage]);
 
   const activeScores = useMemo(
     () => (activeSubmission ? (scoresBySubmission[activeSubmission.id] ?? {}) : {}),
@@ -571,7 +591,7 @@ export default function AssessmentsPage() {
       setIsLoadingDetail(true);
       fetchChallengeDetailData(selectedChallengeId)
         .then((parsed) => {
-          setCriteria(parsed.criteria);
+          setStages(parsed.stages);
           setSubmissions(parsed.submissions);
           if (parsed.submissions.length > 0) {
             setSelectedSubmissionId((prev) =>
@@ -724,9 +744,16 @@ export default function AssessmentsPage() {
                             : "bg-white hover:bg-zinc-50 text-zinc-700"
                         }`}
                       >
-                        <span className="text-sm font-medium truncate">
-                          {item.candidateName}
-                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium truncate">
+                            {item.candidateName}
+                          </p>
+                          {item.stageName && (
+                            <p className="text-[11px] text-zinc-500 truncate">
+                              Tahap {item.stageOrder ?? 1} · {item.stageName}
+                            </p>
+                          )}
+                        </div>
                         <span
                           className={`shrink-0 text-[11px] font-medium px-2.5 py-0.5 rounded-full ${
                             assessed
@@ -745,9 +772,16 @@ export default function AssessmentsPage() {
               {/* Kolom Kanan: Detail Karya & Form Penilaian */}
               <section className="animate-rise min-w-0 rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)] sm:p-8 lg:col-span-8">
                 <div>
-                  <h2 className="text-lg font-semibold text-zinc-900">
-                    {activeSubmission.candidateName}
-                  </h2>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h2 className="text-lg font-semibold text-zinc-900">
+                      {activeSubmission.candidateName}
+                    </h2>
+                    {activeStage && (
+                      <span className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-600">
+                        Tahap {activeStage.order} · {activeStage.name}
+                      </span>
+                    )}
+                  </div>
 
                   <div className="mt-3">
                     <p className="text-xs text-zinc-500">Tautan repositori</p>
@@ -786,6 +820,12 @@ export default function AssessmentsPage() {
                       {activeSubmission.summary}
                     </p>
                   </div>
+
+                  {/* Panel Ringkasan AI & Fallback */}
+                  <AiSummaryPanel
+                    key={activeSubmission.id}
+                    submissionId={activeSubmission.id}
+                  />
                 </div>
 
                 <hr className="my-6 border-zinc-200" />

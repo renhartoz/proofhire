@@ -34,9 +34,21 @@ Asumsi: tahap yang belum terbuka tidak memiliki baris `application_stages` dan d
 
 ## 5. Ringkasan AI dan Fallback
 
-- Cache tersimpan di `ai_summaries` per `submissionId`; panel memakai cache bila ada dan hanya memanggil ulang LLM jika diminta regenerate.
-- Pemanggilan LLM hanya di backend (`src/services/ai-summary.service.ts`), timeout `8000 ms`, maksimum `1` retry, dan menghormati `AI_FORCE_FAIL=true` untuk simulasi kegagalan.
-- Jika gagal, API mengembalikan penanda ringkasan tidak tersedia beserta teks asli `submission.summary`; penilaian rubrik tetap berjalan normal.
+- **Isolasi Lapisan (Backend-only):**
+  - `src/validators/ai-summary.schema.ts` — validasi parameter UUID, body opsional (`regenerate`, `simulateFailure`), serta sanitasi ketat output JSON LLM (`mentionedStack`, `claimedFeatures`, `manualVerificationItems`).
+  - `src/lib/ai-summary-utils.ts` — fungsi murni (*pure helpers*) untuk membangun kandidat URL raw `README.md` GitHub (`main`/`master`), membersihkan pembungkus markdown code fence & parsing JSON, konversi DTO strict tanpa `any`, serta `executeWithTimeoutAndRetry`.
+  - `src/repositories/ai-summary.repo.ts` — isolasi query Prisma (`findAiSummaryBySubmissionId` & `upsertAiSummary`).
+  - `src/services/ai-summary.service.ts` — orkestrasi cek otorisasi (`assertSubmissionRecruiter`), cache DB, pengambilan `README.md` (*best-effort*, timeout 3 detik, potongan maks 8000 karakter), pemanggilan Google Gemini REST API langsung via `fetch` (`x-goog-api-key` di header, `responseMimeType: "application/json"`), dan fallback.
+  - `src/app/api/submissions/[id]/ai-summary/route.ts` — route handler tipis (`GET` cache-only & `POST` generate/regenerate).
+- **Caching & Regenerate:**
+  - Hasil ringkasan yang berhasil disimpan ke tabel `ai_summaries` (`submissionId @unique`).
+  - Saat panel dibuka (`GET`), frontend membaca cache tanpa memanggil LLM.
+  - Pemanggilan ulang LLM hanya dilakukan bila belum ada cache atau recruiter menekan tombol **Regenerate** (`regenerate: true`).
+- **Timeout, Retry, dan Fallback Aman:**
+  - Setiap pemanggilan ke Gemini dibatasi `AI_TIMEOUT_MS` (default `8000 ms`) menggunakan `AbortController` + `Promise.race`, dengan maksimum `AI_MAX_RETRIES` (default `1`, total maksimal 2 percobaan).
+  - Bila `README.md` repositori tidak dapat diakses (privat, 404, atau bukan GitHub), sistem tetap membuat ringkasan berbasis `submission.summary` dan menandai `sourceReadmeFetched: false`.
+  - Bila layanan AI gagal, timeout, API key belum dikonfigurasi, `AI_FORCE_FAIL=true`, atau `simulateFailure: true`: backend **tidak** menghapus cache lama di DB dan mengembalikan respons terstruktur `200 OK` dengan `available: false`, `fallbackReason`, serta teks asli `candidateSummary`.
+  - Pada UI (`AiSummaryPanel` di `/recruiter/assessments`), teks asli **Ringkasan singkat** kandidat tetap ditampilkan utuh, panel menampilkan penanda *"AI summary tidak tersedia."* beserta tombol **Regenerate**, dan form **Penilaian rubrik** tetap dapat diisi dan disimpan secara normal. Ringkasan AI bersifat informatif dan tidak pernah menghitung skor maupun keputusan tahap.
 
 ## 6. Refactor Log (PR #0)
 
