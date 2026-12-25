@@ -142,6 +142,29 @@ describe("evaluateStageDecision", () => {
     expect(result.decisionReason).not.toContain("dimensi berikut");
   });
 
+  it("skor di bawah ambang sekaligus ada dimensi di bawah minimum -> GUGUR dengan dua alasan", () => {
+    const result = evaluateStageDecision({
+      stageName: "Penyaringan",
+      criteria: PENYARINGAN_CRITERIA,
+      scores: [
+        { criterionId: "kualitas-kode", score: 2 },
+        { criterionId: "dokumentasi", score: 2 },
+        { criterionId: "fungsionalitas", score: 2 },
+      ],
+      passThreshold: 70,
+      isFinalStage: false,
+      nextStageName: "Teknis",
+    });
+
+    expect(result.outcome).toBe("REJECTED");
+    expect(result.thresholdMet).toBe(false);
+    expect(result.minimumScoreMet).toBe(false);
+    expect(result.decisionReason).toContain("di bawah ambang 70");
+    expect(result.decisionReason).toContain(" dan ");
+    expect(result.decisionReason).toContain("Kualitas Kode");
+    expect(result.decisionReason).toContain("Fungsionalitas");
+  });
+
   it("lulus pada tahap terakhir -> DITERIMA", () => {
     const result = evaluateStageDecision({
       stageName: "Final",
@@ -160,5 +183,52 @@ describe("evaluateStageDecision", () => {
     expect(result.decisionReason).toBe(
       "Lulus tahap akhir Final (skor 92 >= ambang 80); lamaran DITERIMA.",
     );
+  });
+
+  it("lulus ambang di tahap final tetapi 1 dimensi di bawah minimum -> tetap GUGUR", () => {
+    const result = evaluateStageDecision({
+      stageName: "Final",
+      criteria: FINAL_CRITERIA,
+      scores: [
+        { criterionId: "desain-sistem", score: 5 }, // 60, min 4
+        { criterionId: "presentasi", score: 2 }, // 16, min 3 -> total 76
+      ],
+      passThreshold: 75,
+      isFinalStage: true,
+    });
+
+    expect(result.totalScore).toBe(76);
+    expect(result.outcome).toBe("REJECTED");
+    expect(result.decisionReason).toContain("Presentasi & Kejelasan");
+  });
+
+  it("skor desimal tipis di bawah ambang (66.67 < 66.68) -> GUGUR", () => {
+    const criteria: ScoringCriterion[] = [
+      { id: "a", name: "A", weight: 50, minScore: 1, maxScore: 3 },
+      { id: "b", name: "B", weight: 50, minScore: 1, maxScore: 3 },
+    ];
+    const result = evaluateStageDecision({
+      stageName: "Teknis",
+      criteria,
+      scores: { a: 2, b: 2 },
+      passThreshold: 66.68,
+      isFinalStage: false,
+      nextStageName: "Final",
+    });
+
+    expect(result.totalScore).toBe(66.67);
+    expect(result.outcome).toBe("REJECTED");
+  });
+
+  it("melempar error bila tahap non-final tidak menyertakan nextStageName", () => {
+    expect(() =>
+      evaluateStageDecision({
+        stageName: "Penyaringan",
+        criteria: PENYARINGAN_CRITERIA,
+        scores: { "kualitas-kode": 4, dokumentasi: 4, fungsionalitas: 4 },
+        passThreshold: 70,
+        isFinalStage: false,
+      }),
+    ).toThrow(/nextStageName/i);
   });
 });
