@@ -9,15 +9,15 @@ interface ChallengeErrorStateProps {
 
 export function ChallengeErrorState({ onRetry }: ChallengeErrorStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-border bg-card px-6 py-14 text-center">
-      <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card px-6 py-14 text-center">
+      <div className="mb-3 flex size-11 items-center justify-center rounded-xl bg-destructive-bg text-destructive-fg">
         <CircleAlert aria-hidden="true" className="size-5" />
       </div>
-      <h2 className="text-sm font-semibold text-foreground">Tantangan gagal dimuat</h2>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <h2 className="text-base font-semibold text-foreground">Tantangan gagal dimuat</h2>
+      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
         Terjadi kesalahan saat mengambil data.
       </p>
-      <Button variant="outline" className="mt-4" onClick={onRetry} type="button">
+      <Button variant="outline" className="mt-5 h-11 rounded-xl px-5" onClick={onRetry} type="button">
         Coba lagi
       </Button>
     </div>

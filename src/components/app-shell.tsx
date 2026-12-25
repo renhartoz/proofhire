@@ -2,11 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardCheck, FilePlus2 } from "lucide-react";
-import { Suspense, type ReactNode } from "react";
-import { LogoutButton } from "@/components/logout-button";
+import { ClipboardCheck, FilePlus2, LayoutGrid } from "lucide-react";
+import {
+  Suspense,
+  useEffect,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Badge } from "@/components/ui/badge";
+import { UserMenu } from "@/components/user-menu";
+import { BrandLogo } from "@/components/brand-logo";
 import { cn } from "@/lib/utils";
 
 type ShellRole = "RECRUITER" | "CANDIDATE";
@@ -17,7 +23,13 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-const RECRUITER_NAV = [
+type NavItem = {
+  href: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+};
+
+const RECRUITER_NAV: NavItem[] = [
   {
     href: "/recruiter/challenges/new",
     label: "Buat tantangan",
@@ -28,13 +40,18 @@ const RECRUITER_NAV = [
     label: "Penilaian karya",
     icon: ClipboardCheck,
   },
-] as const;
+];
 
-function getInitials(name?: string): string {
-  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "PH";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+const CANDIDATE_NAV: NavItem[] = [
+  {
+    href: "/candidate/challenges",
+    label: "Tantangan",
+    icon: LayoutGrid,
+  },
+];
+
+function getNavItems(role: ShellRole): NavItem[] {
+  return role === "RECRUITER" ? RECRUITER_NAV : CANDIDATE_NAV;
 }
 
 function isNavActive(pathname: string | null, href: string): boolean {
@@ -48,145 +65,170 @@ function isNavActive(pathname: string | null, href: string): boolean {
   return pathname.startsWith(href);
 }
 
-function Brand({ role }: { role?: string }) {
+function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   return (
-    <Link href="/" className="flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
-      <span className="relative flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
-        P
-        <span
-          aria-hidden="true"
-          className="absolute right-1 bottom-1 size-1.5 rounded-full bg-brand"
-        />
-      </span>
-      <span className="text-sm font-semibold tracking-tight text-foreground">ProofHire</span>
-      {role ? (
-        <Badge variant="outline" className="hidden sm:inline-flex">
-          {role}
-        </Badge>
-      ) : null}
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        active
+          ? "bg-brand-muted text-brand"
+          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+      )}
+    >
+      <span>{item.label}</span>
     </Link>
   );
 }
 
-function RecruiterNavLinks({
+function DesktopNav({
+  role,
   pathname,
-  compact = false,
 }: {
+  role: ShellRole;
   pathname: string | null;
-  compact?: boolean;
 }) {
   return (
-    <nav
-      aria-label="Navigasi recruiter"
-      className={
-        compact
-          ? "no-scrollbar flex items-center gap-1 overflow-x-auto"
-          : "flex flex-col gap-1"
-      }
-    >
-      {RECRUITER_NAV.map((item) => {
-        const Icon = item.icon;
-        const active = isNavActive(pathname, item.href);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "inline-flex h-10 shrink-0 items-center gap-2.5 rounded-md px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-              active
-                ? "bg-secondary text-foreground"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-            )}
-          >
-            <Icon aria-hidden="true" className="size-4" />
-            <span>{item.label}</span>
-          </Link>
-        );
-      })}
+    <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-1">
+      {getNavItems(role).map((item) => (
+        <NavLink
+          key={item.href}
+          item={item}
+          active={isNavActive(pathname, item.href)}
+        />
+      ))}
     </nav>
   );
 }
 
-function RecruiterSidebarNav({ compact = false }: { compact?: boolean }) {
+function PathDesktopNav({ role }: { role: ShellRole }) {
   const pathname = usePathname();
-  return <RecruiterNavLinks pathname={pathname} compact={compact} />;
+  return <DesktopNav role={role} pathname={pathname} />;
+}
+
+function MobileNavLink({ item, active }: { item: NavItem; active: boolean }) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className="flex flex-col items-center gap-1 rounded-xl py-2 min-h-14 text-[11px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
+      {active ? (
+        <span className="flex size-9 items-center justify-center rounded-xl bg-brand-muted text-brand">
+          <Icon aria-hidden="true" className="size-5" />
+        </span>
+      ) : (
+        <Icon aria-hidden="true" className="size-5 text-muted-foreground" />
+      )}
+      <span className={cn(active ? "text-brand" : "text-muted-foreground")}>
+        {item.label}
+      </span>
+    </Link>
+  );
+}
+
+function MobileNav({
+  role,
+  pathname,
+}: {
+  role: ShellRole;
+  pathname: string | null;
+}) {
+  return (
+    <nav
+      aria-label="Navigasi utama"
+      className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
+    >
+      <div
+        className={cn("grid", role === "RECRUITER" ? "grid-cols-2" : "grid-cols-1")}
+      >
+        {getNavItems(role).map((item) => (
+          <MobileNavLink
+            key={item.href}
+            item={item}
+            active={isNavActive(pathname, item.href)}
+          />
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+function PathMobileNav({ role }: { role: ShellRole }) {
+  const pathname = usePathname();
+  return <MobileNav role={role} pathname={pathname} />;
+}
+
+function useCurrentUserName(providedName?: string): string | undefined {
+  const [fetchedName, setFetchedName] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (providedName !== undefined) return;
+
+    let cancelled = false;
+
+    async function loadUserName() {
+      try {
+        const response = await fetch("/api/auth/me", {
+          credentials: "same-origin",
+        });
+        if (!response.ok) return;
+
+        const payload: unknown = await response.json();
+        const name = (
+          payload as { data?: { user?: { name?: unknown } } } | null
+        )?.data?.user?.name;
+
+        if (!cancelled && typeof name === "string" && name.trim().length > 0) {
+          setFetchedName(name);
+        }
+      } catch {
+        // Diamkan: fallback nama tetap dipakai bila profil tidak tersedia.
+      }
+    }
+
+    void loadUserName();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [providedName]);
+
+  return providedName ?? fetchedName;
 }
 
 export function AppShell({ role, userName, children }: AppShellProps) {
-  const displayName = userName?.trim() || (role === "RECRUITER" ? "Recruiter" : "Kandidat");
-  const roleLabel = role === "RECRUITER" ? "Recruiter" : "Kandidat";
-
-  if (role === "CANDIDATE") {
-    return (
-      <div className="min-h-dvh bg-background text-foreground">
-        <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
-          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-8">
-            <Brand role={roleLabel} />
-            <div className="flex items-center gap-2">
-              <span className="hidden items-center gap-2 text-xs text-muted-foreground sm:flex">
-                <span className="flex size-8 items-center justify-center rounded-full border border-border bg-muted text-[11px] font-semibold text-foreground">
-                  {getInitials(userName)}
-                </span>
-                <span className="max-w-36 truncate">{displayName}</span>
-              </span>
-              <ThemeToggle />
-              <LogoutButton variant="compact" />
-            </div>
-          </div>
-        </header>
-        {children}
-      </div>
-    );
-  }
+  const effectiveUserName = useCurrentUserName(userName);
 
   return (
-    <div className="min-h-dvh bg-background text-foreground md:flex">
-      <aside className="sticky top-0 z-40 hidden h-dvh w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
-        <div className="flex h-14 items-center border-b border-sidebar-border px-4">
-          <Brand role={roleLabel} />
-        </div>
-
-        <div className="p-3">
-          <Suspense fallback={<RecruiterNavLinks pathname={null} />}>
-            <RecruiterSidebarNav />
-          </Suspense>
-        </div>
-
-        <div className="mt-auto space-y-3 border-t border-sidebar-border p-3">
-          <div className="flex items-center gap-2.5 px-1">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-[11px] font-semibold text-foreground">
-              {getInitials(userName)}
+    <div className="min-h-dvh bg-background pb-20 md:pb-0">
+      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+          <Link
+            href="/"
+            aria-label="ProofHire — Beranda"
+            className="inline-flex h-10 min-w-10 shrink-0 items-center gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            <BrandLogo className="size-8 sm:size-9" />
+            <span className="hidden text-lg font-bold tracking-tight sm:inline">
+              ProofHire
             </span>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-medium text-foreground">{displayName}</p>
-              <p className="text-[11px] text-muted-foreground">Recruiter</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
+          </Link>
+          <Suspense fallback={<DesktopNav role={role} pathname={null} />}>
+            <PathDesktopNav role={role} />
+          </Suspense>
+          <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />
-            <LogoutButton variant="full" className="flex-1" />
+            <UserMenu userName={effectiveUserName} role={role} />
           </div>
         </div>
-      </aside>
-
-      <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur md:hidden">
-          <div className="flex h-14 items-center justify-between gap-3 px-4">
-            <Brand />
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-              <LogoutButton variant="compact" />
-            </div>
-          </div>
-          <div className="border-t border-border px-3 py-2">
-            <Suspense fallback={<RecruiterNavLinks pathname={null} compact />}>
-              <RecruiterSidebarNav compact />
-            </Suspense>
-          </div>
-        </header>
-        {children}
-      </div>
+      </header>
+      {children}
+      <Suspense fallback={<MobileNav role={role} pathname={null} />}>
+        <PathMobileNav role={role} />
+      </Suspense>
     </div>
   );
 }

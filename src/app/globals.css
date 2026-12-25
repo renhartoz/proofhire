@@ -12,14 +12,15 @@
   --card-foreground: #09090b;
   --popover: #ffffff;
   --popover-foreground: #09090b;
-  --primary: #09090b;
-  --primary-foreground: #fafafa;
+  --primary: #0a66c2;
+  --primary-foreground: #ffffff;
+  --primary-hover: #004182;
   --secondary: #f4f4f5;
   --secondary-foreground: #18181b;
   --muted: #f4f4f5;
   --muted-foreground: #71717a;
-  --accent: #f4f4f5;
-  --accent-foreground: #18181b;
+  --accent: #e8f3ff;
+  --accent-foreground: #0a66c2;
   --destructive: #dc2626;
   --destructive-fg: #b91c1c;
   --destructive-bg: #fef2f2;
@@ -30,24 +31,18 @@
   --warning-fg: #92400e;
   --warning-bg: #fffbeb;
   --warning-border: #fde68a;
-  --brand: #059669;
+  --brand: #0a66c2;
+  --brand-muted: #e8f3ff;
+  --brand-border: #b9dcff;
   --border: #e4e4e7;
   --input: #e4e4e7;
-  --ring: #18181b;
+  --ring: #0a66c2;
   --chart-1: #09090b;
   --chart-2: #52525b;
   --chart-3: #a1a1aa;
   --chart-4: #d4d4d8;
   --chart-5: #e4e4e7;
-  --radius: 0.5rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #09090b;
-  --sidebar-primary: #09090b;
-  --sidebar-primary-foreground: #fafafa;
-  --sidebar-accent: #f4f4f5;
-  --sidebar-accent-foreground: #18181b;
-  --sidebar-border: #e4e4e7;
-  --sidebar-ring: #18181b;
+  --radius: 0.75rem;
 }
 
 .dark {
@@ -58,14 +53,15 @@
   --card-foreground: #fafafa;
   --popover: #111113;
   --popover-foreground: #fafafa;
-  --primary: #fafafa;
-  --primary-foreground: #09090b;
+  --primary: #4aa8f0;
+  --primary-foreground: #05233a;
+  --primary-hover: #70b5f9;
   --secondary: #27272a;
   --secondary-foreground: #fafafa;
   --muted: #18181b;
   --muted-foreground: #a1a1aa;
-  --accent: #27272a;
-  --accent-foreground: #fafafa;
+  --accent: #0e2a43;
+  --accent-foreground: #70b5f9;
   --destructive: #f87171;
   --destructive-fg: #fca5a5;
   --destructive-bg: #2b0d0d;
@@ -76,29 +72,24 @@
   --warning-fg: #fbbf24;
   --warning-bg: #2b1c05;
   --warning-border: #78350f;
-  --brand: #00e599;
+  --brand: #70b5f9;
+  --brand-muted: #0e2a43;
+  --brand-border: #1f4a6b;
   --border: #27272a;
   --input: #3f3f46;
-  --ring: #00e599;
+  --ring: #70b5f9;
   --chart-1: #fafafa;
   --chart-2: #a1a1aa;
   --chart-3: #71717a;
   --chart-4: #52525b;
   --chart-5: #3f3f46;
-  --sidebar: #0c0c0e;
-  --sidebar-foreground: #fafafa;
-  --sidebar-primary: #fafafa;
-  --sidebar-primary-foreground: #09090b;
-  --sidebar-accent: #18181b;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: #27272a;
-  --sidebar-ring: #00e599;
+  --radius: 0.75rem;
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-plus-jakarta);
+  --font-heading: var(--font-plus-jakarta);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -107,6 +98,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -124,6 +116,8 @@
   --color-warning-bg: var(--warning-bg);
   --color-warning-border: var(--warning-border);
   --color-brand: var(--brand);
+  --color-brand-muted: var(--brand-muted);
+  --color-brand-border: var(--brand-border);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -132,14 +126,6 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -220,6 +206,14 @@
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 
   .animate-rise,

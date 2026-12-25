@@ -55,7 +55,7 @@ export default function LoginPage() {
   return (
     <div>
       <header className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Masuk</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">Masuk</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
           Masuk ke ruang kerja ProofHire untuk melanjutkan.
         </p>
@@ -103,7 +103,7 @@ export default function LoginPage() {
         Belum punya akun?{" "}
         <Link
           href="/register"
-          className="font-medium text-foreground underline-offset-4 hover:underline"
+          className="rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           Daftar
         </Link>

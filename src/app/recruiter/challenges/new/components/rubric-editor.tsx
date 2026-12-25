@@ -28,7 +28,7 @@ export function RubricEditor({
   const progressWidth = Math.max(0, Math.min(100, totalWeight));
 
   return (
-    <section className="space-y-4 rounded-lg border border-border bg-muted/30 p-4 sm:p-5">
+    <section className="space-y-4 rounded-xl border border-border bg-muted/30 p-4 sm:p-5">
       <div>
         <h3 className="text-sm font-semibold text-foreground">Rubrik penilaian</h3>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -50,12 +50,13 @@ export function RubricEditor({
         {criteria.map((criterion, index) => (
           <div
             key={criterion.key}
-            className="grid grid-cols-[minmax(0,1fr)_76px_64px_40px] items-center gap-2 rounded-lg border border-border bg-card p-2.5 transition focus-within:border-ring sm:grid-cols-12"
+            className="grid grid-cols-12 items-center gap-2 rounded-xl border border-border bg-card p-2.5 transition focus-within:border-brand-border"
           >
-            <div className="min-w-0 sm:col-span-6">
+            <div className="col-span-12 min-w-0 sm:col-span-6">
               <Input
                 type="text"
                 aria-label={`Nama kriteria ${index + 1}`}
+                className="h-10 rounded-xl"
                 disabled={disabled}
                 value={criterion.name}
                 onChange={(e) => onChange(criterion.key, "name", e.target.value)}
@@ -63,7 +64,7 @@ export function RubricEditor({
               />
             </div>
 
-            <div className="relative sm:col-span-3">
+            <div className="relative col-span-5 min-w-0 sm:col-span-3">
               <Input
                 type="number"
                 aria-label={`Bobot kriteria ${index + 1}`}
@@ -73,14 +74,14 @@ export function RubricEditor({
                 disabled={disabled}
                 value={criterion.weight}
                 onChange={(e) => onChange(criterion.key, "weight", e.target.value)}
-                className="pr-7 font-mono tabular-nums"
+                className="h-10 rounded-xl pr-7 font-mono tabular-nums"
               />
               <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-muted-foreground">
                 %
               </span>
             </div>
 
-            <div className="sm:col-span-2">
+            <div className="col-span-4 min-w-0 sm:col-span-2">
               <Input
                 type="number"
                 aria-label={`Nilai minimum kriteria ${index + 1}`}
@@ -90,11 +91,11 @@ export function RubricEditor({
                 disabled={disabled}
                 value={criterion.minScore}
                 onChange={(e) => onChange(criterion.key, "minScore", e.target.value)}
-                className="px-2 font-mono tabular-nums"
+                className="h-10 rounded-xl px-2 font-mono tabular-nums"
               />
             </div>
 
-            <div className="flex justify-end sm:col-span-1">
+            <div className="col-span-3 flex justify-end sm:col-span-1">
               <Button
                 type="button"
                 variant="ghost"
@@ -102,7 +103,7 @@ export function RubricEditor({
                 disabled={disabled || criteria.length <= 1}
                 onClick={() => onRemove(criterion.key)}
                 aria-label={`Hapus kriteria ${index + 1}`}
-                className="text-muted-foreground hover:text-destructive-fg"
+                className="size-10 rounded-xl text-muted-foreground hover:text-destructive-fg"
               >
                 <X aria-hidden="true" className="size-4" />
               </Button>
@@ -117,14 +118,14 @@ export function RubricEditor({
         variant="outline"
         disabled={disabled}
         onClick={onAdd}
-        className="w-full border-dashed sm:w-auto"
+        className="h-10 w-full rounded-xl border-dashed sm:w-auto"
       >
         <Plus aria-hidden="true" className="size-4" />
         <span>Tambah kriteria</span>
       </Button>
 
       {/* Baris Total Bobot */}
-      <div className="rounded-lg border border-border bg-card px-4 py-3">
+      <div className="rounded-xl border border-border bg-card px-4 py-3">
         <div className="flex items-center justify-between gap-3 text-sm">
           <span className="font-medium text-foreground">Total bobot tahap ini</span>
           <span

@@ -242,10 +242,10 @@ export default function NewChallengePage() {
 
   return (
     <AppShell role="RECRUITER">
-      <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
-        <div className="mx-auto max-w-4xl">
+      <main className="min-w-0 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+        <div className="mx-auto w-full max-w-4xl">
           <header className="mb-8">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               Buat tantangan
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -255,9 +255,9 @@ export default function NewChallengePage() {
 
           <form onSubmit={handleSubmit} className="space-y-6" noValidate>
             {/* Informasi Tantangan */}
-            <Card>
+            <Card className="rounded-2xl">
               <CardHeader>
-                <CardTitle>Informasi tantangan</CardTitle>
+                <CardTitle className="text-base font-semibold">Informasi tantangan</CardTitle>
                 <CardDescription>
                   Tantangan dapat berisi satu atau lebih tahap pengerjaan.
                 </CardDescription>
@@ -268,6 +268,7 @@ export default function NewChallengePage() {
                   <Input
                     id="title"
                     type="text"
+                    className="h-11 rounded-xl"
                     disabled={isSubmitting}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
@@ -280,6 +281,7 @@ export default function NewChallengePage() {
                   <Input
                     id="position"
                     type="text"
+                    className="h-11 rounded-xl"
                     disabled={isSubmitting}
                     value={position}
                     onChange={(e) => setPosition(e.target.value)}
@@ -291,6 +293,7 @@ export default function NewChallengePage() {
                   <Label htmlFor="description">Deskripsi</Label>
                   <Textarea
                     id="description"
+                    className="rounded-xl"
                     rows={3}
                     disabled={isSubmitting}
                     value={description}
@@ -330,7 +333,7 @@ export default function NewChallengePage() {
               variant="outline"
               disabled={isSubmitting}
               onClick={handleAddStage}
-              className="h-12 w-full border-dashed"
+              className="h-12 w-full rounded-xl border-dashed"
             >
               <Plus aria-hidden="true" className="size-4" />
               <span>Tambah tahap</span>
@@ -338,7 +341,7 @@ export default function NewChallengePage() {
 
             {/* State Sukses */}
             {savedChallenge ? (
-              <Alert variant="success">
+              <Alert variant="success" className="rounded-xl">
                 <AlertTitle>
                   Tantangan {savedChallenge.title} berhasil disimpan
                 </AlertTitle>
@@ -352,7 +355,7 @@ export default function NewChallengePage() {
             {/* State Error & Aksi Simpan */}
             <div>
               {errorMessage ? (
-                <Alert variant="destructive">
+                <Alert variant="destructive" className="rounded-xl">
                   <AlertTitle>{errorMessage}</AlertTitle>
                   {errorDetails.length > 0 ? (
                     <AlertDescription>
@@ -368,11 +371,11 @@ export default function NewChallengePage() {
 
               <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
                 {hasInvalidWeight ? (
-                  <p className="text-xs text-destructive-fg">
+                  <p className="text-sm text-destructive-fg">
                     Perbaiki total bobot setiap tahap hingga tepat 100% sebelum menyimpan.
                   </p>
                 ) : null}
-                <Button type="submit" disabled={!canSubmit} className="min-w-40">
+                <Button type="submit" disabled={!canSubmit} className="h-11 min-w-40 rounded-xl px-6">
                   {isSubmitting ? "Menyimpan..." : "Simpan tantangan"}
                 </Button>
               </div>

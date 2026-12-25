@@ -3,6 +3,7 @@
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /**
  * Tombol tunggal untuk mengganti tema terang/gelap (persisted via next-themes).
@@ -17,7 +18,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       size="icon"
       aria-label="Ganti tema terang atau gelap"
       title="Ganti tema"
-      className={className}
+      className={cn("size-10 rounded-xl", className)}
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
       <Sun aria-hidden="true" className="hidden size-4 dark:block" />

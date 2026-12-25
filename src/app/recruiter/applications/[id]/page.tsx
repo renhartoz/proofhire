@@ -18,18 +18,18 @@ interface PageProps {
 function AccessDeniedState({ message }: { message: string }) {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-12 text-foreground">
-      <Card className="w-full max-w-md text-center">
+      <Card className="w-full max-w-md rounded-2xl text-center">
         <CardContent>
-          <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-full bg-destructive-bg text-destructive-fg">
+          <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-xl bg-destructive-bg text-destructive-fg">
             <CircleAlert aria-hidden="true" className="size-5" />
           </div>
-          <h1 className="text-base font-semibold text-foreground">Akses ditolak</h1>
-          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+          <h1 className="text-lg font-bold tracking-tight text-foreground">Akses ditolak</h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
             {message}
           </p>
           <Link
             href="/"
-            className="mt-5 inline-flex h-10 items-center rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="mt-5 inline-flex h-11 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             Kembali ke beranda
           </Link>

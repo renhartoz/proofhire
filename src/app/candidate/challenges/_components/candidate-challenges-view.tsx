@@ -335,10 +335,10 @@ export function CandidateChallengesView() {
 
   return (
     <AppShell role="CANDIDATE">
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
+      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
         <header className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               Tantangan
             </h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
@@ -357,12 +357,12 @@ export function CandidateChallengesView() {
           <ChallengeErrorState onRetry={() => void reloadListAndDetail(selectedId)} />
         ) : isListLoading && challenges.length === 0 ? (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8">
-            <div className="hidden space-y-2 rounded-lg border border-border bg-card p-2 lg:block">
-              <Skeleton className="h-20 rounded-md" />
-              <Skeleton className="h-20 rounded-md" />
-              <Skeleton className="h-16 rounded-md" />
+            <div className="hidden space-y-2 rounded-2xl border border-border bg-card p-2 lg:block">
+              <Skeleton className="h-20 rounded-xl" />
+              <Skeleton className="h-20 rounded-xl" />
+              <Skeleton className="h-16 rounded-xl" />
             </div>
-            <div className="space-y-4 rounded-lg border border-border bg-card p-6">
+            <div className="space-y-4 rounded-2xl border border-border bg-card p-6">
               <Skeleton className="h-8 w-2/3" />
               <Skeleton className="h-16 w-full" />
               <Skeleton className="h-28 w-full" />
@@ -370,12 +370,12 @@ export function CandidateChallengesView() {
             </div>
           </div>
         ) : challenges.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center">
-            <div className="mx-auto mb-4 flex size-11 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground">
+          <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center">
+            <div className="mx-auto mb-4 flex size-11 items-center justify-center rounded-xl border border-brand-border bg-brand-muted text-brand">
               <FileText aria-hidden="true" className="size-5" />
             </div>
             <p className="text-sm font-semibold text-foreground">Belum ada tantangan tersedia</p>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
               Tantangan dari recruiter akan muncul di sini.
             </p>
           </div>
@@ -389,7 +389,7 @@ export function CandidateChallengesView() {
                 id="candidate-challenge-select"
                 value={selectedId ?? ""}
                 onChange={(event) => handleSelectChallenge(event.target.value)}
-                className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm text-foreground outline-none focus-visible:border-brand-border focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 {challenges.map((challenge) => (
                   <option key={challenge.id} value={challenge.id}>
@@ -401,7 +401,7 @@ export function CandidateChallengesView() {
 
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8">
               <aside className="hidden lg:sticky lg:top-20 lg:block">
-                <Card className="[--card-spacing:--spacing(2)]">
+                <Card className="rounded-2xl [--card-spacing:--spacing(2)]">
                   <CardContent>
                     <ChallengeList
                       items={challenges}
@@ -422,8 +422,8 @@ export function CandidateChallengesView() {
                     }}
                   />
                 ) : isDetailLoading || !detail ? (
-                  <Card>
-                    <CardContent className="space-y-4">
+                  <Card className="rounded-2xl">
+                    <CardContent className="space-y-4 px-4 sm:px-6">
                       <Skeleton className="h-8 w-2/3" />
                       <Skeleton className="h-12 w-1/2" />
                       <Skeleton className="h-20 w-full" />
@@ -432,10 +432,10 @@ export function CandidateChallengesView() {
                     </CardContent>
                   </Card>
                 ) : (
-                  <Card>
-                    <CardContent className="space-y-6">
+                  <Card className="rounded-2xl">
+                    <CardContent className="space-y-6 px-4 sm:px-6">
                       <div>
-                        <h2 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                        <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                           {detail.title}
                         </h2>
                         <div className="mt-3">
@@ -488,7 +488,7 @@ export function CandidateChallengesView() {
                           </p>
                         </div>
 
-                        <div className="rounded-lg border border-border bg-muted/30 p-4 sm:p-5">
+                        <div className="rounded-xl border border-border bg-muted/30 p-4 sm:p-5">
                           <h3 className="text-sm font-semibold text-foreground">
                             Instruksi tugas
                           </h3>
