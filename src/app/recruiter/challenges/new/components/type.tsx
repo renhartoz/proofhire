@@ -2,6 +2,15 @@ export interface CriterionDraft {
   key: string;
   name: string;
   weight: string;
+  minScore: string;
+}
+
+export interface StageDraft {
+  key: string;
+  name: string;
+  instructions: string;
+  passThreshold: string;
+  criteria: CriterionDraft[];
 }
 
 export interface CriterionResponse {
@@ -10,6 +19,7 @@ export interface CriterionResponse {
   description: string | null;
   weight: number;
   maxScore: number;
+  minScore: number;
 }
 
 export interface StageResponse {
@@ -17,6 +27,8 @@ export interface StageResponse {
   name: string;
   instructions: string;
   order: number;
+  passThreshold: number;
+  isRubricLocked: boolean;
   criteria: CriterionResponse[];
 }
 
