@@ -286,11 +286,18 @@ export function CandidateChallengesView() {
         if (
           error.status === 409 ||
           error.code === "CONFLICT" ||
-          error.code === "STAGE_NOT_ACTIVE"
+          error.code === "STAGE_NOT_ACTIVE" ||
+          error.code === "INVALID_STATUS_TRANSITION"
         ) {
           setSubmitBannerError(error.message || SUBMIT_FAILED_BANNER);
           setFieldErrors({});
           await loadProgress(applicationId);
+          try {
+            const updatedItems = await fetchCandidateChallenges();
+            setChallenges(updatedItems);
+          } catch {
+            // Abaikan error refresh daftar jika progress sudah berhasil dimuat ulang
+          }
           return;
         }
 
