@@ -2,11 +2,11 @@ import { z } from "zod";
 import type { ErrorDetail } from "@/lib/errors";
 
 /**
- * Bagian 3 — Validator Kirim Karya
- * Spec: Milestone 1 Technical Document §5 — API #8 (POST /api/applications/[id]/submissions)
+ * Bagian 3 / M2 Fitur 2 — Validator Kirim Karya
+ * Spec: docs/spec_m2.md §5.1 — Fungsi 4 (POST /api/applications/[id]/submissions)
  *
  * Aturan validasi:
- * - Hanya menerima { repositoryUrl, summary }; stageId TIDAK dari client.
+ * - Menerima { repositoryUrl, summary, stageId? } (stageId opsional).
  * - Trim spasi di awal/akhir sebelum validasi panjang & format.
  * - repositoryUrl: URL absolut https://, maks 500 karakter, tanpa batasan host.
  * - summary: 20 sampai 1000 karakter.
@@ -40,6 +40,11 @@ export const createSubmissionSchema = z.object(
       .trim()
       .min(20, "Ringkasan singkat minimal 20 karakter")
       .max(1000, "Ringkasan singkat maksimal 1000 karakter"),
+    stageId: z
+      .string({ error: "ID tahap harus berupa string" })
+      .trim()
+      .min(1, "ID tahap tidak boleh kosong")
+      .optional(),
   },
   { error: "Payload harus berupa objek JSON yang valid" },
 );

@@ -1,0 +1,435 @@
+{
+  "info": {
+    "_postman_id": "2c8d4f10-7b6a-4f3e-9a1c-00000000m2f2",
+    "name": "ProofHire M2 — Candidate Progress & Submissions",
+    "description": "Koleksi pengujian API Fitur 2 Milestone 2 (Lamar Tantangan, Kirim Karya Tahap Aktif, dan Progress Tracker Kandidat). Otentikasi menggunakan cookie HttpOnly proofhire_token hasil POST /api/auth/login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000", "type": "string" },
+    { "key": "candidateEmail", "value": "", "type": "string" },
+    { "key": "candidatePassword", "value": "", "type": "string" },
+    { "key": "otherCandidateEmail", "value": "", "type": "string" },
+    { "key": "otherCandidatePassword", "value": "", "type": "string" },
+    { "key": "challengeId", "value": "", "type": "string" },
+    { "key": "applicationId", "value": "", "type": "string" },
+    { "key": "stageId", "value": "", "type": "string" },
+    { "key": "otherStageId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "01 - Autentikasi & Lamaran Awal",
+      "description": "Prasyarat data: jalankan seed demo (npm run db:seed) atau siapkan tantangan multi-stage dengan minimal 2 tahap. Isi variabel candidateEmail, candidatePassword, challengeId (tantangan yang belum dilamar oleh kandidat ini), dan otherStageId (ID tahap non-aktif).",
+      "item": [
+        {
+          "name": "Login Kandidat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Login berhasil dengan peran CANDIDATE', function () {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.user.role).to.eql('CANDIDATE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{candidateEmail}}\",\n  \"password\": \"{{candidatePassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Lamar Tantangan (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Application BERJALAN dengan currentStageId terisi', function () {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.status).to.eql('BERJALAN');",
+                  "  pm.expect(json.data.id).to.be.a('string').and.not.empty;",
+                  "  pm.expect(json.data.currentStageId).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (json && json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('applicationId', json.data.id);",
+                  "  pm.collectionVariables.set('stageId', json.data.currentStageId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/challenges/{{challengeId}}/apply",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "challenges", "{{challengeId}}", "apply"]
+            }
+          }
+        },
+        {
+          "name": "Lamar Ulang Tantangan (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409 Conflict', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Kode error CONFLICT', function () {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.error.code).to.eql('CONFLICT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/challenges/{{challengeId}}/apply",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "challenges", "{{challengeId}}", "apply"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Progress Tracker & Kirim Karya Tahap Aktif",
+      "description": "Prasyarat data: applicationId aktif milik kandidat yang sedang login dengan status BERJALAN dan ApplicationStage BELUM_KIRIM pada stageId, serta otherStageId berbeda dari stageId aktif.",
+      "item": [
+        {
+          "name": "Progress Tracker oleh Pemilik (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Struktur progress tracker valid', function () {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.application).to.have.property('status');",
+                  "  pm.expect(json.data.position).to.have.keys(['current', 'total']);",
+                  "  pm.expect(json.data.activeStage).to.have.property('canSubmit');",
+                  "  pm.expect(json.data.stages).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test('Tidak membocorkan field sensitif rubrik/skor', function () {",
+                  "  const raw = pm.response.text();",
+                  "  const forbidden = ['score', 'weight', 'passThreshold', 'minScore', 'notes', 'decisionReason'];",
+                  "  forbidden.forEach(function (word) {",
+                  "    pm.expect(raw).to.not.include('\"' + word + '\"');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/{{applicationId}}/progress",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "{{applicationId}}", "progress"]
+            }
+          }
+        },
+        {
+          "name": "Kirim Karya stageId Bukan Tahap Aktif (400 STAGE_NOT_ACTIVE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Kode error STAGE_NOT_ACTIVE', function () {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.error.code).to.eql('STAGE_NOT_ACTIVE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repositoryUrl\": \"https://github.com/contoh/proofhire-submission\",\n  \"summary\": \"Ringkasan implementasi solusi tahap aktif minimal dua puluh karakter.\",\n  \"stageId\": \"{{otherStageId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/{{applicationId}}/submissions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "{{applicationId}}", "submissions"]
+            }
+          }
+        },
+        {
+          "name": "Kirim Karya Sukses (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Submission berhasil dibuat', function () {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.applicationId).to.eql(pm.collectionVariables.get('applicationId'));",
+                  "  pm.expect(json.data.repositoryUrl).to.be.a('string');",
+                  "  pm.expect(json.data.submittedAt).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repositoryUrl\": \"https://github.com/contoh/proofhire-submission\",\n  \"summary\": \"Implementasi solusi tahap aktif dengan validasi Zod, transaksi Prisma, dan unit test.\",\n  \"stageId\": \"{{stageId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/{{applicationId}}/submissions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "{{applicationId}}", "submissions"]
+            }
+          }
+        },
+        {
+          "name": "Kirim Ulang Karya pada Tahap Sama (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409 Conflict', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Kode error CONFLICT', function () {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.error.code).to.eql('CONFLICT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repositoryUrl\": \"https://github.com/contoh/proofhire-submission-reupload\",\n  \"summary\": \"Percobaan pengiriman karya kedua pada tahap yang sama harus ditolak.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/{{applicationId}}/submissions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "{{applicationId}}", "submissions"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Uji Batas Akses Lintas Kandidat (403)",
+      "description": "Prasyarat data: gunakan akun kandidat kedua dari seed demo (mis. candidate2@proofhire.test pada variabel otherCandidateEmail dan otherCandidatePassword) sementara applicationId masih milik kandidat pertama.",
+      "item": [
+        {
+          "name": "Login Kandidat Lain",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Login kandidat lain berhasil', function () {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.user.role).to.eql('CANDIDATE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{otherCandidateEmail}}\",\n  \"password\": \"{{otherCandidatePassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Progress Tracker oleh Kandidat Lain (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 Forbidden', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Kode error FORBIDDEN', function () {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.error.code).to.eql('FORBIDDEN');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/{{applicationId}}/progress",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "{{applicationId}}", "progress"]
+            }
+          }
+        },
+        {
+          "name": "Kirim Karya oleh Kandidat Lain (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 Forbidden', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Kode error FORBIDDEN', function () {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.error.code).to.eql('FORBIDDEN');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repositoryUrl\": \"https://github.com/contoh/unauthorized-submission\",\n  \"summary\": \"Percobaan mengirim karya ke lamaran milik kandidat lain harus ditolak.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/{{applicationId}}/submissions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "{{applicationId}}", "submissions"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Uji Status Lamaran GUGUR (400 INVALID_STATUS_TRANSITION)",
+      "description": "Prasyarat data: gunakan sesi pemilik lamaran yang berstatus GUGUR pada seed demo (candidate2@proofhire.test pada tantangan Full-Stack ProofHire Challenge, set applicationId ke ID lamaran GUGUR tersebut).",
+      "item": [
+        {
+          "name": "Kirim Karya pada Lamaran GUGUR (400 INVALID_STATUS_TRANSITION)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Kode error INVALID_STATUS_TRANSITION', function () {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.error.code).to.eql('INVALID_STATUS_TRANSITION');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repositoryUrl\": \"https://github.com/contoh/rejected-application-submission\",\n  \"summary\": \"Percobaan mengirim karya pada lamaran yang sudah berstatus GUGUR.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/{{applicationId}}/submissions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "{{applicationId}}", "submissions"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
