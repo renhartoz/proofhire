@@ -278,6 +278,11 @@ export function CandidateChallengesView() {
         ...(progress?.activeStage.id ? { stageId: progress.activeStage.id } : {}),
       });
 
+      setDraftsByChallenge((prev) => ({
+        ...prev,
+        [selectedId]: EMPTY_DRAFT,
+      }));
+
       await loadProgress(applicationId);
       const updatedItems = await fetchCandidateChallenges();
       setChallenges(updatedItems);
