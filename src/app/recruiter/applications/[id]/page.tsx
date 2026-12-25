@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { CircleAlert } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { AUTH_COOKIE_NAME, verifyToken } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { findRecruiterDisplayName } from "@/repositories/application-summary.repo";
@@ -15,22 +17,24 @@ interface PageProps {
 
 function AccessDeniedState({ message }: { message: string }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f7f7f5] px-4 py-12 text-zinc-900">
-      <div className="w-full max-w-md rounded-3xl border border-zinc-200/80 bg-white p-8 text-center shadow-[0_20px_60px_-42px_rgba(24,24,27,0.35)]">
-        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-600">
-          !
-        </div>
-        <h1 className="text-base font-semibold text-zinc-900">Akses ditolak</h1>
-        <p className="mt-1.5 text-xs leading-relaxed text-zinc-500">
-          {message}
-        </p>
-        <Link
-          href="/"
-          className="mt-5 inline-flex items-center rounded-xl border border-zinc-200 bg-white px-4 py-2 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-50"
-        >
-          Kembali ke beranda
-        </Link>
-      </div>
+    <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-12 text-foreground">
+      <Card className="w-full max-w-md text-center">
+        <CardContent>
+          <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-full bg-destructive-bg text-destructive-fg">
+            <CircleAlert aria-hidden="true" className="size-5" />
+          </div>
+          <h1 className="text-base font-semibold text-foreground">Akses ditolak</h1>
+          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+            {message}
+          </p>
+          <Link
+            href="/"
+            className="mt-5 inline-flex h-10 items-center rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            Kembali ke beranda
+          </Link>
+        </CardContent>
+      </Card>
     </main>
   );
 }
